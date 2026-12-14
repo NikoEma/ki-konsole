@@ -1014,6 +1014,20 @@
         .tv-room span { width: 9vh !important; font-size: 5.5vh !important; }
     </style>
 
+<style>/* KI-Konsole: alles direkt am Fernseher spielen */
+#globalInfoBox:not(.mobile-show){display:none!important}
+.display-mode{display:none!important}
+button[onclick="game.showOnlineLobby()"]{display:none!important}
+/* Hauptmenü am Fernseher: alles auf einen Bildschirm, ohne Scrollen */
+body.remote-mode #gameContainer{padding-top:2vh!important;padding-bottom:2vh!important}
+body.remote-mode #mainMenu .title{font-size:7vh!important;margin:1vh 0 1vh!important;line-height:1.1}
+body.remote-mode #mainMenu .menu-profile-indicator{margin:0 0 2.5vh!important;font-size:3vh!important}
+body.remote-mode #mainMenu .button-group{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vh 1.5vw;max-width:none!important;width:100%}
+body.remote-mode #mainMenu .menu-grid{display:contents!important}
+body.remote-mode #mainMenu button[onclick^="remoteEnable"]{display:none!important}
+body.remote-mode #gameContainer{min-height:0!important;box-sizing:border-box}
+body.remote-mode #mainMenu .button-group .btn-main{width:100%!important;margin:0!important;padding:2.2vh 1vw!important;font-size:3vh!important;min-height:0!important;max-width:none!important}
+</style>
 </head>
 <body>
     <div id="globalInfoBox" class="info-box">
@@ -2454,7 +2468,7 @@
                 '<button class="btn-main" onclick="game.showProfileSelect()">👤 Profile</button>' +
                 '<button class="btn-main" onclick="game.showAccessibility()">👓 Barrierefreiheit</button>' +
                 '<button class="btn-main" onclick="SFX.toggleMusic(); game.render();">' + (SFX.musicMuted ? '🎵 Musik: aus' : '🎵 Musik: an') + '</button>' +
-                '<button class="btn-main" onclick="game.showTvChooser()">📺 Dies ist der Fernseher</button></div></div></div>';
+                '<button class="btn-main" onclick="remoteEnable(); game.showMainMenu();">🎮 Fernbedienungs-Modus</button></div></div></div>';
         };
 
         // ===== TUTORIAL: ECHTE SPIELSIMULATION =====
@@ -8231,7 +8245,7 @@
             if (isTvBrowser() && !joinCode) {
                 // Auf dem Fernseher gleich fragen, wie gespielt werden soll – Pfeiltasten funktionieren sofort
                 REMOTE.on = true; document.body.classList.add('remote-mode');
-                game.showTvChooser();
+                remoteEnable(); game.showMainMenu();
                 setTimeout(remoteRestoreFocus, 50);
             } else {
                 game.render();

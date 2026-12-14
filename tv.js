@@ -46,7 +46,10 @@
   function kandidaten() {
     var sc = scopeEl();
     if (!sc || !sichtbar(sc)) return [];
-    return Array.prototype.filter.call(sc.querySelectorAll(SEL), sichtbar);
+    var l = Array.prototype.filter.call(sc.querySelectorAll(SEL), sichtbar);
+    var v = document.getElementById("tvVollbild");
+    if (l.length && v && l.indexOf(v) < 0 && sichtbar(v)) l.push(v);   // Vollbild-Knopf immer erreichbar
+    return l;
   }
   function navAktiv() { return navOn && kandidaten().length > 0; }
   function mitte(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -142,5 +145,44 @@
     }
     requestAnimationFrame(pollen);
   }
-  requestAnimationFrame(pollen);
+  if (ds.gamepad !== "off") requestAnimationFrame(pollen);
+
+  // ---------- Vollbild-Knopf (Taste F) ----------
+  // Wer Vollbild einmal einschaltet, bekommt es auf jeder Seite beim ersten Tastendruck wieder.
+  function istVoll() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function merke(v) { try { localStorage.setItem("ki-vollbild", v ? "1" : "0"); } catch (e) {} }
+  function gemerkt() { try { return localStorage.getItem("ki-vollbild") === "1"; } catch (e) { return false; } }
+  function vollbild(an) {
+    var d = document.documentElement;
+    try {
+      if (!an && istVoll()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (an && !istVoll()) { var r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (r && r.catch) r.catch(function () {}); }
+    } catch (e) {}
+  }
+  window.KIVollbild = function () { var an = !istVoll(); merke(an); vollbild(an); };
+  var inApp = /\bwv\b/.test(navigator.userAgent);   // in der Fire-TV-App ist sowieso alles Vollbild
+  var fsPos = ds.fs || "tr";
+  if (fsPos !== "off" && !inApp && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    var fb = document.createElement("button");
+    fb.type = "button"; fb.id = "tvVollbild"; fb.title = "Vollbild an/aus (Taste F)";
+    fb.style.cssText = "position:fixed;z-index:9999;padding:6px 12px;font:700 15px system-ui,sans-serif;background:#000;color:#fff;" +
+      "border:2px solid #fff;border-radius:8px;opacity:.8;cursor:pointer;" +
+      (fsPos.charAt(0) === "t" ? "top:8px;" : "bottom:8px;") + (fsPos.charAt(1) === "l" ? "left:8px;" : "right:8px;");
+    var zeigen = function () { fb.textContent = istVoll() ? "✕ Vollbild" : "⛶ Vollbild"; };
+    zeigen();
+    fb.onclick = function () { var an = !istVoll(); merke(an); vollbild(an); };
+    document.addEventListener("fullscreenchange", zeigen);
+    document.addEventListener("webkitfullscreenchange", zeigen);
+    document.body.appendChild(fb);
+  }
+  window.addEventListener("keydown", function (e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if ((e.key === "f" || e.key === "F") && !/^(INPUT|TEXTAREA)$/.test(tag)) { var an = !istVoll(); merke(an); vollbild(an); }
+  });
+  ["keydown", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function einmal() {
+      document.removeEventListener(ev, einmal, true);
+      if (gemerkt() && !istVoll()) vollbild(true);
+    }, true);
+  });
 })();

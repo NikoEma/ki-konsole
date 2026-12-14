@@ -1,0 +1,18 @@
+KI-KONSOLE – STARTER-KIT
+========================
+
+index.html                 Bibliothek (Startseite mit Spiel-Kacheln)
+spiele.js                  Liste deiner Spiele – hier neue Spiele eintragen
+konsole.js                 gemeinsame Steuerung (Fernbedienung + Controller)
+test.html                  Eingabetest: zeigt, welche Tasten/Controller ankommen
+sw.js, manifest.json       Offline-Cache (funktioniert nur ueber http/https)
+spiele/beispiel-quiz/      Beispielspiel als Vorlage
+server-starten-windows.bat Weg B: lokaler Server im Heimnetz (braucht Python)
+
+Neues Spiel hinzufuegen:
+1. Ordner anlegen: spiele/mein-spiel/  mit einer index.html darin
+2. In der index.html vor </body> einbinden:  <script src="../../konsole.js"></script>
+3. In spiele.js einen Eintrag mit ordner: "mein-spiel" ergaenzen
+4. Hochladen (GitHub) bzw. Ordner kopieren (Laptop)
+
+Die ausfuehrliche Anleitung steht im Dokument "KI-Konsole".

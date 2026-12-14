@@ -3,65 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KI-Konsole</title>
+<title>Spielhalle · KI-Konsole</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
 <style>
+  /* ---------- Stile: Schwarzweiß, Bunt, Galaxy ---------- */
+  :root { --pix: "Press Start 2P", ui-monospace, monospace; --vt: VT323, ui-monospace, monospace; }
+  body[data-stil="sw"]     { --bg:#fff; --ink:#000; --tile:#fff; --tileInk:#000; --sel:#000; --selInk:#fff; --muted:#000; --frame:#000; }
+  body[data-stil="bunt"]   { --bg:#1d1238; --ink:#fff; --tile:#2b1d55; --tileInk:#fff; --sel:#ffd23f; --selInk:#1d1238; --muted:#c9b8ff; --frame:#000; }
+  body[data-stil="galaxy"] { --bg:#05030f; --ink:#e9e4ff; --tile:rgba(20,14,48,.78); --tileInk:#e9e4ff; --sel:#7cf7ff; --selInk:#05030f; --muted:#a99be0; --frame:#7a5cff; }
+
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: #0f1420; color: #f1f3f8;
-         font-family: "Segoe UI", Roboto, Arial, sans-serif; padding: 4vh 5vw; }
-  h1 { font-size: 2.6rem; margin: 0 0 .3em; letter-spacing: .02em; }
-  .hinweis { color: #9aa4b8; font-size: 1.1rem; margin-bottom: 3vh; }
-  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2.5vw; }
-  .kachel { background: #1b2232; border-radius: 18px; padding: 26px; min-height: 180px;
-            border: 5px solid transparent; transition: transform .12s, border-color .12s;
-            border-top: 10px solid var(--farbe, #2f6fde); cursor: pointer; }
-  .kachel h2 { margin: 0 0 .3em; font-size: 1.7rem; }
-  .kachel .fach { display: inline-block; font-size: .95rem; background: #2a3347; padding: 3px 10px;
-                  border-radius: 99px; margin-bottom: .6em; }
-  .kachel p { margin: 0; color: #c4cad6; font-size: 1.15rem; }
-  .kachel.aktiv { border-color: #ffd23f; transform: scale(1.05); background: #232c40; }
-  .status { position: fixed; bottom: 2vh; right: 3vw; color: #6f7a90; font-size: .95rem; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--vt); display: flex; flex-direction: column;
+         padding: 3vh 4vw 2.5vh; image-rendering: pixelated; }
+  body[data-stil="bunt"] { background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 2px, transparent 2px 4px),
+      linear-gradient(160deg, #2a1660 0%, #1d1238 55%, #0f2a4a 100%); }
+  #sterne { position: fixed; inset: 0; z-index: -1; display: none; }
+  body[data-stil="galaxy"] #sterne { display: block; }
+  body[data-stil="galaxy"] { background: radial-gradient(ellipse at 70% 20%, #2a1a6e 0%, #0b0722 45%, #05030f 100%); }
+
+  /* ---------- Kopf ---------- */
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vw; margin-bottom: 3vh; }
+  h1 { font-family: var(--pix); font-weight: 400; font-size: 5.4vh; margin: 0; line-height: 1; letter-spacing: .05em;
+       text-shadow: .5vh .5vh 0 var(--frame); }
+  body[data-stil="sw"] h1 { text-shadow: .5vh .5vh 0 #bbb; }
+  body[data-stil="bunt"] h1 { color: #ffd23f; text-shadow: .5vh .5vh 0 #ff4f8b, 1vh 1vh 0 #000; }
+  body[data-stil="galaxy"] h1 { color: #7cf7ff; text-shadow: 0 0 2vh #7a5cff, .5vh .5vh 0 #3b1fa8; }
+  .unter { font-family: var(--pix); font-size: 1.6vh; color: var(--muted); margin-top: 1.4vh; letter-spacing: .15em; }
+
+  /* ---------- Stil-Auswahl ---------- */
+  .stile { display: flex; align-items: center; gap: 1vw; font-family: var(--pix); font-size: 1.5vh; margin-right: 9vw; }
+  .stile span { color: var(--muted); margin-right: .4vw; }
+  .stil { font: inherit; color: var(--tileInk); background: var(--tile); border: .5vh solid var(--frame); padding: 1.2vh 1.2vw; cursor: pointer; }
+  .stil.an { background: var(--ink); color: var(--bg); }
+  .stil.fokus { outline: .6vh solid var(--sel); outline-offset: .4vh; }
+
+  /* ---------- Spiele-Raster ---------- */
+  .raster { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--spalten, 3), minmax(0, 1fr));
+            grid-auto-rows: minmax(0, 1fr); gap: 2.6vh 2vw; }
+  .kachel { position: relative; background: var(--tile); color: var(--tileInk); border: .6vh solid var(--frame);
+            box-shadow: 1vh 1vh 0 rgba(0,0,0,.45); padding: 2.4vh 1.6vw; display: flex; flex-direction: column;
+            justify-content: space-between; min-height: 0; overflow: hidden; cursor: pointer; transition: transform .08s steps(2); }
+  body[data-stil="sw"] .kachel { box-shadow: 1vh 1vh 0 #000; }
+  body[data-stil="bunt"] .kachel { border-top: 1.4vh solid var(--farbe); }
+  body[data-stil="galaxy"] .kachel { box-shadow: 0 0 2.4vh rgba(122,92,255,.35); backdrop-filter: blur(2px); }
+  .kachel .icon { font-size: 7vh; line-height: 1; }
+  body[data-stil="sw"] .kachel .icon { filter: grayscale(1) contrast(1.4); }
+  .kachel h2 { font-family: var(--pix); font-weight: 400; font-size: 2.3vh; line-height: 1.35; margin: 1.6vh 0 .8vh; }
+  .kachel p { margin: 0; font-size: 2.9vh; line-height: 1.05; color: var(--muted); }
+  body[data-stil="sw"] .kachel p { color: #000; }
+  .fach { position: absolute; top: 2vh; right: 1.4vw; font-family: var(--pix); font-size: 1.2vh; padding: .8vh .6vw;
+          border: .3vh solid currentColor; text-transform: uppercase; }
+  .kachel.aktiv { background: var(--sel); color: var(--selInk); transform: translate(-.6vh, -.6vh); }
+  .kachel.aktiv p { color: var(--selInk); }
+  body[data-stil="sw"] .kachel.aktiv p { color: #fff; }
+  body[data-stil="sw"] .kachel.aktiv .icon { filter: grayscale(1) invert(1) contrast(1.4); }
+  body[data-stil="galaxy"] .kachel.aktiv { box-shadow: 0 0 4vh #7cf7ff; }
+  .kachel.aktiv::after { content: "▶ START"; position: absolute; right: 1.4vw; bottom: 2vh; font-family: var(--pix); font-size: 1.4vh;
+                         animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  footer { display: flex; justify-content: space-between; margin-top: 2.4vh; font-family: var(--pix); font-size: 1.3vh; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .kachel.aktiv::after { animation: none; } }
 </style>
 </head>
-<body>
-  <h1>KI-Konsole</h1>
-  <div class="hinweis">Pfeiltasten oder Steuerkreuz waehlen &middot; OK bzw. A startet</div>
+<body data-stil="bunt">
+  <canvas id="sterne" aria-hidden="true"></canvas>
+  <header>
+    <div>
+      <h1>SPIELHALLE</h1>
+      <div class="unter">KI-KONSOLE · INSERT COIN</div>
+    </div>
+    <div class="stile" id="stile">
+      <span>STIL</span>
+      <button class="stil" type="button" data-stil="sw">S/W</button>
+      <button class="stil" type="button" data-stil="bunt">BUNT</button>
+      <button class="stil" type="button" data-stil="galaxy">GALAXY</button>
+      <button class="stil" type="button" data-stil="voll" id="vollKnopf">⛶ VOLLBILD</button>
+    </div>
+  </header>
   <div class="raster" id="raster"></div>
-  <div class="status" id="status"></div>
+  <footer>
+    <span>◀ ▶ ▲ ▼ WÄHLEN · OK STARTEN · ▲ OBEN = STIL</span>
+    <span id="status"></span>
+  </footer>
 
   <script src="spiele.js"></script>
   <script src="konsole.js"></script>
   <script>
     var raster = document.getElementById("raster");
     var liste = (window.SPIELE || []).concat([
-      { titel: "Eingabetest", ordner: "__test", fach: "Technik",
+      { titel: "Eingabetest", ordner: "__test", fach: "Technik", icon: "🎮",
         beschreibung: "Zeigt, welche Tasten und Controller ankommen", farbe: "#64748b" }
     ]);
-    var auswahl = 0;
+    var auswahl = 0, zone = "kacheln", stilWahl = 0;
+    var STILE = ["sw", "bunt", "galaxy", "voll"];
+    var stilKnoepfe = Array.prototype.slice.call(document.querySelectorAll(".stil"));
 
+    // ---------- Stil ----------
+    function setzeStil(st) {
+      if (st === "voll") { if (window.KIVollbild) window.KIVollbild(); return; }
+      document.body.setAttribute("data-stil", st);
+      stilKnoepfe.forEach(function (b) { b.classList.toggle("an", b.dataset.stil === st); });
+      try { localStorage.setItem("ki-stil", st); } catch (e) {}
+      sterneStart();
+    }
+    var gespeichert = "bunt";
+    try { gespeichert = localStorage.getItem("ki-stil") || "bunt"; } catch (e) {}
+    stilKnoepfe.forEach(function (b, i) {
+      b.onclick = function () { stilWahl = i; setzeStil(b.dataset.stil); };
+    });
+
+    // ---------- Kacheln ----------
+    var spalten = liste.length <= 4 ? 2 : liste.length <= 6 ? 3 : 4;
+    raster.style.setProperty("--spalten", spalten);
     liste.forEach(function (s, i) {
       var k = document.createElement("div");
       k.className = "kachel";
-      k.style.setProperty("--farbe", s.farbe || "#2f6fde");
-      k.innerHTML = '<span class="fach"></span><h2></h2><p></p>';
+      k.style.setProperty("--farbe", s.farbe || "#ffd23f");
+      k.innerHTML = '<span class="fach"></span><div class="icon"></div><div><h2></h2><p></p></div>';
       k.querySelector(".fach").textContent = s.fach || "";
-      k.querySelector("h2").textContent = s.titel;
+      k.querySelector(".icon").textContent = s.icon || "🕹️";
+      k.querySelector("h2").textContent = (s.titel || "").toUpperCase();
       k.querySelector("p").textContent = s.beschreibung || "";
       k.onclick = function () { auswahl = i; starte(); };
       raster.appendChild(k);
     });
 
-    function spalten() {
-      var k = raster.children;
-      if (k.length < 2) return 1;
-      var top = k[0].offsetTop, n = 0;
-      for (var i = 0; i < k.length; i++) { if (k[i].offsetTop === top) n++; }
-      return n || 1;
-    }
     function zeige() {
       var k = raster.children;
-      for (var i = 0; i < k.length; i++) k[i].classList.toggle("aktiv", i === auswahl);
-      if (k[auswahl]) k[auswahl].scrollIntoView({ block: "nearest" });
+      for (var i = 0; i < k.length; i++) k[i].classList.toggle("aktiv", zone === "kacheln" && i === auswahl);
+      stilKnoepfe.forEach(function (b, i) { b.classList.toggle("fokus", zone === "stil" && i === stilWahl); });
     }
     function starte() {
       var s = liste[auswahl];
@@ -69,19 +145,53 @@
     }
 
     Konsole.steuerung(function (a) {
-      var n = liste.length, sp = spalten();
+      if (zone === "stil") {
+        if (a === "rechts") stilWahl = Math.min(STILE.length - 1, stilWahl + 1);
+        if (a === "links") stilWahl = Math.max(0, stilWahl - 1);
+        if (a === "ok" || a === "start") setzeStil(STILE[stilWahl]);
+        if (a === "runter" || a === "zurueck") zone = "kacheln";
+        return zeige();
+      }
+      var n = liste.length;
       if (a === "rechts") auswahl = Math.min(n - 1, auswahl + 1);
       if (a === "links") auswahl = Math.max(0, auswahl - 1);
-      if (a === "runter") auswahl = Math.min(n - 1, auswahl + sp);
-      if (a === "hoch") auswahl = Math.max(0, auswahl - sp);
+      if (a === "runter") auswahl = Math.min(n - 1, auswahl + spalten);
+      if (a === "hoch") { if (auswahl < spalten) { zone = "stil"; stilWahl = Math.max(0, STILE.indexOf(document.body.getAttribute("data-stil"))); } else auswahl -= spalten; }
       if (a === "ok" || a === "start") return starte();
       zeige();
     });
 
     window.addEventListener("gamepadconnected", function (e) {
-      document.getElementById("status").textContent = "Controller erkannt: " + e.gamepad.id;
+      document.getElementById("status").textContent = "🎮 CONTROLLER ERKANNT";
     });
+
+    // ---------- Sternenhimmel für Galaxy ----------
+    var cv = document.getElementById("sterne"), g = cv.getContext("2d"), sterne = [], laeuft = false;
+    function groesse() { cv.width = innerWidth; cv.height = innerHeight; }
+    function sterneStart() {
+      if (document.body.getAttribute("data-stil") !== "galaxy" || laeuft) return;
+      laeuft = true; groesse();
+      sterne = [];
+      for (var i = 0; i < 160; i++) sterne.push({ x: Math.random(), y: Math.random(), z: Math.random() * .8 + .2, p: Math.random() * 6 });
+      requestAnimationFrame(male);
+    }
+    function male(t) {
+      if (document.body.getAttribute("data-stil") !== "galaxy") { laeuft = false; return; }
+      g.clearRect(0, 0, cv.width, cv.height);
+      sterne.forEach(function (s) {
+        s.x -= s.z * 0.00015; if (s.x < 0) s.x += 1;
+        var a = .4 + .6 * Math.abs(Math.sin(t / 900 + s.p)), r = Math.max(1, Math.round(s.z * 3));
+        g.fillStyle = "rgba(233,228,255," + a.toFixed(2) + ")";
+        g.fillRect(Math.round(s.x * cv.width), Math.round(s.y * cv.height), r, r);   // eckige Pixel-Sterne
+      });
+      requestAnimationFrame(male);
+    }
+    addEventListener("resize", groesse);
+
+    setzeStil(STILE.indexOf(gespeichert) >= 0 ? gespeichert : "bunt");
     zeige();
   </script>
+  <script src="tv.js" data-nav="off" data-gamepad="off" data-fs="off"></script>
+  <script>if (/\bwv\b/.test(navigator.userAgent)) document.getElementById("vollKnopf").remove();</script>
 </body>
 </html>

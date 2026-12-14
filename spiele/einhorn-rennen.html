@@ -115,6 +115,11 @@ details.how summary{cursor:pointer;font-weight:800;font-size:15px;min-height:44p
 @media (prefers-reduced-motion: reduce){ #big .t{text-shadow:none} }
 body.mpsplit #hud,body.mpsplit #route,body.mpsplit #snd,body.mpsplit #pad,body.mpsplit #toast{display:none!important}
 body.mpsplit #app{max-width:none}
+.qrbtn{appearance:none;align-self:center;width:210px;max-width:60%;background:#fff;border:3px solid #000;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:800 12px var(--body)}
+.qrbtn svg{width:100%;height:auto;display:block}
+#qrgross{position:fixed;inset:0;z-index:9000;background:#fff;color:#000;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font:800 3.4vh var(--body);cursor:pointer;padding:2vh}
+#qrgross svg{height:68vh;width:auto;max-width:90vw}
+#qrgross small{font-size:2.2vh;font-weight:600}
 </style>
 </head>
 <body>
@@ -1937,9 +1942,21 @@ function mpData(c,d){
 }
 function mpSend(i,msg){const c=MP.conns[i];if(c&&c.open)try{c.send(msg);}catch(e){}}
 function mpLeave(){
+  {const o=document.getElementById('qrgross');if(o)o.remove();MP.qrBig=false;}
   MP.on=false; document.body.classList.remove('mpsplit'); resize();
   try{MP.peer&&MP.peer.destroy();}catch(e){} MP.peer=null; MP.conns=[null,null]; MP.phone=[{},{}]; MP.code='';
 }
+const SHORT='nikoema.github.io/ki-konsole/handy';
+function qrGross(an){
+  let o=document.getElementById('qrgross');
+  if(!an||o){ if(o) o.remove(); MP.qrBig=false; const b=$('mqr'); if(b) b.focus(); return; }
+  if(typeof qrcode!=='function'||!MP.code) return;
+  const q=qrcode(0,'M'); q.addData(padUrl()); q.make();
+  o=document.createElement('button'); o.id='qrgross'; o.type='button'; o.setAttribute('aria-label','QR-Code verkleinern');
+  o.innerHTML=q.createSvgTag({cellSize:10,margin:2,scalable:true})+`<div><b>${esc(SHORT)}</b><br>Code <b style="font-size:1.6em">${MP.code}</b></div><small>Nochmal antippen = klein</small>`;
+  o.onclick=()=>qrGross(false); document.body.appendChild(o); MP.qrBig=true; o.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('qrgross')){e.stopImmediatePropagation();qrGross(false);}},true);
 function splitMenu(){
   MP.on=true; state='menu'; document.body.classList.remove('mpsplit'); resize(); auInit();
   if(typeof qrcode!=='function') loadScript('wuerfelspiel/vendor/qrcode.js').then(()=>splitRefresh()).catch(()=>{});
@@ -1953,9 +1970,10 @@ function splitRefresh(first){
   let qr='';
   if(ready&&typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(padUrl());q.make();qr=q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch(e){}}
   panel(`<div class="card wide"><div class="eyebrow">Mehrspieler · Fernseher + 2 Handys</div><h1>Split-Screen</h1>
-    <p>Oben fährt Spieler 1, unten Spieler 2. Die Handys sind das Lenkrad: QR-Code scannen oder auf dem Handy <b>nikoema.github.io/ki-konsole/spiele/einhorn-rennen.html?pad</b> öffnen und den Code eingeben.</p>
-    <div class="wallet"><span>Code für die Handys</span><b>${ready?MP.code:'verbinde …'}</b></div>
-    ${qr?`<div style="width:200px;max-width:60%;align-self:center;background:#fff">${qr}</div>`:''}
+    <p>Oben fährt Spieler 1, unten Spieler 2. Die Handys sind das Lenkrad: QR-Code scannen <b>oder</b> im Handy-Browser die kurze Adresse öffnen und den Code eingeben.</p>
+    <div class="wallet"><span>Adresse</span><b style="font-size:17px">${esc(SHORT)}</b></div>
+    <div class="wallet"><span>Code</span><b>${ready?MP.code:'verbinde …'}</b></div>
+    ${qr?`<button type="button" id="mqr" class="qrbtn" aria-label="QR-Code vergrößern">${qr}<span>QR-Code antippen = groß</span></button>`:''}
     ${MP.err?`<p><b>${esc(MP.err)}</b> Ohne Handys geht es trotzdem: Spieler 1 mit Pfeiltasten, Spieler 2 mit A, D, S, W.</p>`:''}
     <div class="stat"><span>${esc(MP.names[0])}</span><b style="font-size:14px">${how(0)}</b></div>
     <div class="stat"><span>${esc(MP.names[1])}</span><b style="font-size:14px">${how(1)}</b></div>
@@ -1965,9 +1983,12 @@ function splitRefresh(first){
     <button class="btn ghost" id="mback" type="button">Zurück zum Hauptmenü</button></div>`);
   $('panel').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{MP.level=+b.dataset.lv;splitRefresh();const t=$('lvt'+MP.level);if(t)t.focus();});
   $('mgo').onclick=mpStart; $('mback').onclick=showMenu;
+  if($('mqr')) $('mqr').onclick=()=>qrGross(true);
+  if(MP.qrBig&&!document.getElementById('qrgross')) qrGross(true);
   if(fid&&$(fid)) $(fid).focus();
 }
 function mpStart(){
+  {const o=document.getElementById('qrgross');if(o)o.remove();MP.qrBig=false;}
   auInit(); endPreview(); panel('');
   level=MP.level; attempt=0; runSeed=Math.floor(Math.random()*1e6); runPts=0; gamePts=0; breakCombo();
   buildTrack(level); setRoute(); resetRun();

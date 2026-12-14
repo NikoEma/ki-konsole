@@ -2,11 +2,13 @@
    spiele.js – DEINE BIBLIOTHEK
    Fuer jedes neue Spiel einen Eintrag ergaenzen.
    ordner = Name des Ordners unter /spiele/ (ohne Leerzeichen, ohne Umlaute)
+   icon   = ein Emoji fuer die Kachel
    url    = statt ordner: direkter Pfad oder Link zum Spiel (z. B. "spiele/name.html")
    ========================================================= */
 window.SPIELE = [
   {
     titel: "Einhorn-Rennen A8",
+    icon: "🦄",
     url: "spiele/einhorn-rennen.html",
     fach: "Spiel",
     beschreibung: "Mit dem Einhorn von Stuttgart nach München",
@@ -14,6 +16,7 @@ window.SPIELE = [
   },
   {
     titel: "Würfelspiel",
+    icon: "🎲",
     ordner: "wuerfelspiel",
     fach: "Spiel",
     beschreibung: "Strategisches Würfel-Duell, allein oder zu zweit",
@@ -21,6 +24,7 @@ window.SPIELE = [
   },
   {
     titel: "Atoll-Abenteuer",
+    icon: "🏝️",
     url: "spiele/malediven.html",
     fach: "Sprache",
     beschreibung: "Dhivehi für den Malediven-Urlaub",
@@ -28,6 +32,7 @@ window.SPIELE = [
   },
   {
     titel: "Beispiel-Quiz",
+    icon: "📝",
     ordner: "beispiel-quiz",
     fach: "Deutsch",
     beschreibung: "Operatoren-Quiz zum Ausprobieren",
