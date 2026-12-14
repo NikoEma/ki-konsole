@@ -2,7 +2,7 @@
    Alles, was einmal geladen wurde, wird gespeichert und funktioniert danach ohne Internet.
    Bei Internet wird im Hintergrund die neueste Version geholt.
    Nach groesseren Aenderungen VERSION hochzaehlen (v2, v3 ...). */
-var VERSION = "ki-konsole-v1";
+var VERSION = "ki-konsole-v2";
 var START = ["./", "index.html", "test.html", "konsole.js", "spiele.js", "manifest.json",
              "spiele/beispiel-quiz/index.html"];
 

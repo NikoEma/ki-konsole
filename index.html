@@ -65,7 +65,7 @@
     }
     function starte() {
       var s = liste[auswahl];
-      location.href = s.ordner === "__test" ? "test.html" : "spiele/" + s.ordner + "/index.html";
+      location.href = s.url ? s.url : s.ordner === "__test" ? "test.html" : "spiele/" + s.ordner + "/index.html";
     }
 
     Konsole.steuerung(function (a) {
