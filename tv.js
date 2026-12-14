@@ -110,11 +110,12 @@
   }, true);
 
   // ---------- Gamepad -> Tasten ----------
-  function taste(typ, key) {
+  function taste(typ, key, p) {
     var codes = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Enter: 13, Escape: 27, " ": 32 };
     var code = codes[key] || (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
     var ev = new KeyboardEvent(typ, { key: key, code: key, keyCode: code, which: code, bubbles: true, cancelable: true });
     try { Object.defineProperty(ev, "keyCode", { get: function () { return code; } }); } catch (e) {}
+    ev.tvPad = p || 0;
     (document.activeElement || document.body).dispatchEvent(ev);
   }
   var vorher = {}, wiederhol = {};
@@ -131,9 +132,9 @@
       }
       for (var key2 in neu) {
         var id = p + key2;
-        if (neu[key2] && !alt[key2]) { taste("keydown", key2); wiederhol[id] = t + 450; }
-        else if (neu[key2] && navAktiv() && /^Arrow/.test(key2) && t > wiederhol[id]) { taste("keydown", key2); wiederhol[id] = t + 160; }
-        else if (!neu[key2] && alt[key2]) taste("keyup", key2);
+        if (neu[key2] && !alt[key2]) { taste("keydown", key2, p); wiederhol[id] = t + 450; }
+        else if (neu[key2] && navAktiv() && /^Arrow/.test(key2) && t > wiederhol[id]) { taste("keydown", key2, p); wiederhol[id] = t + 160; }
+        else if (!neu[key2] && alt[key2]) taste("keyup", key2, p);
       }
       if (pad.buttons[8] && pad.buttons[8].pressed && !alt.__zurueck) location.href = library;
       neu.__zurueck = !!(pad.buttons[8] && pad.buttons[8].pressed);
