@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eingabetest</title>
+<style>
+  body { margin: 0; background: #0f1420; color: #f1f3f8; font-family: "Segoe UI", Roboto, Arial, sans-serif; padding: 4vh 5vw; }
+  h1 { font-size: 2.2rem; margin: 0 0 .5em; }
+  .box { background: #1b2232; border-radius: 14px; padding: 20px 26px; margin-bottom: 2vh; font-size: 1.3rem; }
+  .gross { font-size: 2.4rem; color: #ffd23f; min-height: 1.3em; }
+  .klein { color: #9aa4b8; font-size: 1rem; }
+  .knopf { display: inline-block; min-width: 52px; padding: 8px 10px; margin: 4px; border-radius: 8px;
+           background: #2a3347; text-align: center; font-size: 1rem; }
+  .knopf.an { background: #ffd23f; color: #111; }
+</style>
+</head>
+<body>
+  <h1>Eingabetest</h1>
+
+  <div class="box">
+    <div class="klein">1. Fernbedienung / Tastatur: Druecke Tasten</div>
+    <div class="gross" id="taste">-</div>
+    <div class="klein" id="tasteDetail">key / keyCode erscheinen hier</div>
+  </div>
+
+  <div class="box">
+    <div class="klein">2. Controller: Druecke einen Knopf (manche Browser melden ihn erst danach)</div>
+    <div class="gross" id="pad">kein Controller erkannt</div>
+    <div id="knoepfe"></div>
+    <div class="klein" id="achsen"></div>
+  </div>
+
+  <div class="box">
+    <div class="klein">3. Erkannte Aktion (so sehen es deine Spiele)</div>
+    <div class="gross" id="aktion">-</div>
+  </div>
+
+  <div class="klein">Zurueck zur Bibliothek: Zurueck-Taste der Fernbedienung oder B am Controller</div>
+
+  <script src="konsole.js"></script>
+  <script>
+    var api = !!navigator.getGamepads;
+    if (!api) document.getElementById("pad").textContent = "Dieser Browser unterstuetzt die Gamepad API nicht";
+
+    document.addEventListener("keydown", function (e) {
+      document.getElementById("taste").textContent = e.key || "(leer)";
+      document.getElementById("tasteDetail").textContent = "key: " + e.key + "  |  keyCode: " + e.keyCode;
+    });
+
+    Konsole.steuerung(function (a, spieler) {
+      document.getElementById("aktion").textContent = a + "  (Spieler " + (spieler + 1) + ")";
+      if (a === "zurueck") setTimeout(function () { location.href = "index.html"; }, 400);
+    });
+
+    function zeichne() {
+      var pads = api ? navigator.getGamepads() : [];
+      var html = "", name = "", achsen = "", anzahl = 0;
+      for (var p = 0; p < pads.length; p++) {
+        var pad = pads[p];
+        if (!pad) continue;
+        anzahl++;
+        name += (name ? " | " : "") + "Spieler " + (p + 1) + ": " + pad.id + " (mapping: " + (pad.mapping || "keins") + ")";
+        for (var b = 0; b < pad.buttons.length; b++) {
+          html += '<span class="knopf' + (pad.buttons[b].pressed ? " an" : "") + '">' + b + "</span>";
+        }
+        html += "<br>";
+        achsen += "Achsen: " + pad.axes.map(function (v) { return v.toFixed(2); }).join(" / ") + "  ";
+      }
+      if (anzahl) document.getElementById("pad").textContent = anzahl + " Controller";
+      document.getElementById("knoepfe").innerHTML = html;
+      document.getElementById("achsen").textContent = achsen + (name ? "  —  " + name : "");
+      requestAnimationFrame(zeichne);
+    }
+    zeichne();
+  </script>
+</body>
+</html>

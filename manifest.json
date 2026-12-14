@@ -1,0 +1,8 @@
+{
+  "name": "KI-Konsole",
+  "short_name": "KI-Konsole",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420"
+}
