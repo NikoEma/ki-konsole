@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beispiel-Quiz: Operatoren</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0f1420; color: #f1f3f8;
+         font-family: "Segoe UI", Roboto, Arial, sans-serif; padding: 4vh 6vw; }
+  .kopf { display: flex; justify-content: space-between; color: #9aa4b8; font-size: 1.2rem; }
+  h1 { font-size: 2.4rem; margin: 3vh 0 4vh; min-height: 2.6em; }
+  .antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5vw; }
+  .antwort { background: #1b2232; border: 5px solid transparent; border-radius: 16px;
+             padding: 3vh 2vw; font-size: 1.5rem; min-height: 14vh; cursor: pointer; }
+  .antwort.aktiv { border-color: #ffd23f; transform: scale(1.03); }
+  .antwort.richtig { background: #166534; }
+  .antwort.falsch { background: #7f1d1d; }
+  .info { margin-top: 3vh; font-size: 1.3rem; color: #c4cad6; min-height: 2em; }
+  .fuss { position: fixed; bottom: 2vh; left: 6vw; color: #6f7a90; font-size: 1rem; }
+</style>
+</head>
+<body>
+  <div class="kopf"><span id="nr"></span><span id="punkte"></span></div>
+  <h1 id="frage"></h1>
+  <div class="antworten" id="antworten"></div>
+  <div class="info" id="info"></div>
+  <div class="fuss">Pfeile/Steuerkreuz waehlen &middot; OK/A bestaetigen &middot; Zurueck/B = Bibliothek</div>
+
+  <script src="../../konsole.js"></script>
+  <script>
+    // Beispielinhalt (vereinfachte Arbeitsdefinitionen) – vor Einsatz mit euren schulischen Operatorenlisten abgleichen
+    var FRAGEN = [
+      { f: "Welcher Operator verlangt, etwas ohne Erklaerung aufzuzaehlen?",
+        a: ["nennen", "erlaeutern", "eroertern", "beurteilen"], r: 0 },
+      { f: "Welcher Operator verlangt, etwas nachvollziehbar zu machen, z. B. mit Beispielen?",
+        a: ["nennen", "erlaeutern", "beschreiben", "zusammenfassen"], r: 1 },
+      { f: "Welcher Operator verlangt Pro- und Contra-Argumente und ein eigenes Urteil?",
+        a: ["beschreiben", "analysieren", "eroertern", "nennen"], r: 2 },
+      { f: "Welcher Operator verlangt, einen Text gezielt nach bestimmten Aspekten zu untersuchen?",
+        a: ["analysieren", "nennen", "wiedergeben", "beschreiben"], r: 0 },
+      { f: "Welcher Operator verlangt ein begruendetes eigenes Urteil anhand von Kriterien?",
+        a: ["zusammenfassen", "beschreiben", "nennen", "beurteilen"], r: 3 }
+    ];
+
+    var i = 0, auswahl = 0, punkte = 0, gesperrt = false;
+    var feld = document.getElementById("antworten");
+
+    function zeigeFrage() {
+      var q = FRAGEN[i];
+      gesperrt = false; auswahl = 0;
+      document.getElementById("nr").textContent = "Frage " + (i + 1) + " / " + FRAGEN.length;
+      document.getElementById("punkte").textContent = "Punkte: " + punkte;
+      document.getElementById("frage").textContent = q.f;
+      document.getElementById("info").textContent = "";
+      feld.innerHTML = "";
+      q.a.forEach(function (t, n) {
+        var d = document.createElement("div");
+        d.className = "antwort";
+        d.textContent = t;
+        d.onclick = function () { auswahl = n; markiere(); pruefe(); };
+        feld.appendChild(d);
+      });
+      markiere();
+    }
+    function markiere() {
+      for (var n = 0; n < feld.children.length; n++) feld.children[n].classList.toggle("aktiv", n === auswahl);
+    }
+    function pruefe() {
+      if (gesperrt) { weiter(); return; }
+      gesperrt = true;
+      var q = FRAGEN[i];
+      feld.children[q.r].classList.add("richtig");
+      if (auswahl === q.r) { punkte++; document.getElementById("info").textContent = "Richtig! Weiter mit OK."; }
+      else { feld.children[auswahl].classList.add("falsch"); document.getElementById("info").textContent = "Nicht ganz. Weiter mit OK."; }
+      document.getElementById("punkte").textContent = "Punkte: " + punkte;
+    }
+    function weiter() {
+      i++;
+      if (i < FRAGEN.length) return zeigeFrage();
+      document.getElementById("frage").textContent = "Geschafft! " + punkte + " von " + FRAGEN.length + " Punkten.";
+      feld.innerHTML = "";
+      document.getElementById("info").textContent = "OK = nochmal  ·  Zurueck = Bibliothek";
+      i = -1;
+    }
+
+    Konsole.steuerung(function (a) {
+      if (a === "zurueck") return Konsole.zurBibliothek();
+      if (i === -1) { if (a === "ok") { i = 0; punkte = 0; zeigeFrage(); } return; }
+      if (a === "ok") return pruefe();
+      if (gesperrt) return;
+      if (a === "rechts" && auswahl % 2 === 0) auswahl++;
+      if (a === "links" && auswahl % 2 === 1) auswahl--;
+      if (a === "runter" && auswahl < 2) auswahl += 2;
+      if (a === "hoch" && auswahl > 1) auswahl -= 2;
+      markiere();
+    });
+
+    zeigeFrage();
+  </script>
+</body>
+</html>
