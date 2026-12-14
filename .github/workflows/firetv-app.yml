@@ -1,0 +1,44 @@
+name: Fire-TV-App bauen
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/firetv-app.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: APK bauen
+        run: |
+          set -e
+          cd android
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          PLAT=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar
+          echo "Build-Tools: $BT  Plattform: $PLAT"
+          rm -rf build && mkdir -p build/obj
+          $BT/aapt2 compile --dir res -o build/res.zip
+          $BT/aapt2 link -o build/base.apk -I $PLAT --manifest AndroidManifest.xml build/res.zip --min-sdk-version 22 --target-sdk-version 30
+          javac -source 8 -target 8 -bootclasspath $PLAT -classpath $PLAT -d build/obj src/MainActivity.java
+          $BT/d8 --release --min-api 22 --lib $PLAT --output build $(find build/obj -name '*.class')
+          (cd build && zip -j base.apk classes.dex)
+          $BT/zipalign -f 4 build/base.apk build/aligned.apk
+          keytool -genkeypair -keystore build/k.jks -storepass android -keypass android -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=KI-Konsole"
+          $BT/apksigner sign --ks build/k.jks --ks-pass pass:android --key-pass pass:android --out ../app.apk build/aligned.apk
+          $BT/apksigner verify ../app.apk
+          ls -la ../app.apk
+
+      - name: APK veroeffentlichen
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add app.apk
+          git commit -m "Fire-TV-App gebaut" || echo "keine Aenderung"
+          git push
