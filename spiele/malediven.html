@@ -1165,6 +1165,11 @@ function xNames(){xView="names";const st="font:inherit;font-size:18px;padding:8p
   <div class="xrow"><button class="xbtn gold" data-a="newrun" data-k="2">⚔ Los geht's</button><button class="xbtn ghost" data-a="title">◀ Zurück</button></div></div>`}
 window.addEventListener("resize",setDist);
 xTitle();
+/* KI-Konsole: am Fernseher nur das Spiel zeigen, immer passend auf einen Bildschirm */
+if(/[?&]tv\b/.test(location.search)){document.body.classList.add("tvmode");{const st=document.createElement("style");st.textContent='body.tvmode [data-a="tvon"],body.tvmode [data-a="padon"]{display:none!important}';document.head.appendChild(st);}
+  const fit=()=>{XA.style.zoom=1;const r=XA.getBoundingClientRect();const z=Math.max(.5,Math.min(2,(innerHeight-56)/r.height,(innerWidth-36)/r.width));XA.style.zoom=z.toFixed(3);};
+  new MutationObserver(()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,40)}).observe(XA,{subtree:true,childList:true,characterData:true});
+  addEventListener("resize",fit);setTimeout(fit,50);}
 
 /* ===== Speisekarte, Unterwegs, Geografie ===== */
 const DV=dv=>{const d=D.find(x=>x.dv===dv)||NUMI.find(x=>x.dv===dv);return d};
@@ -1284,7 +1289,7 @@ document.addEventListener("click",e=>{const el=e.target.closest(".ipa");if(!el||
 $("ipaPop").addEventListener("click",e=>{if(e.target.id==="ipaPop"||e.target.id==="ipaX")$("ipaPop").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("ipaPop").classList.remove("on")});
 
-show(store.get("dv-tab","spiel"));
+show(/[?&]tv\b/.test(location.search)?"spiel":store.get("dv-tab","spiel"));
 }
 </script>
 <script>{const lab=()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}};lab();const mo=new MutationObserver(lab);mo.observe(document,{childList:true,subtree:true})}</script>

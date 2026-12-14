@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quizkalibur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b1e;--bg2:#17173a;--fg:#f4f4ff;--muted:#a9a9d6;--acc:#ffd23f;--ok:#3ddc84;--bad:#ff5468;--card:#202052;--rand:#4b4bb0;--fokus:#ffd23f;
+  --titel:"Press Start 2P",monospace;--text:"VT323",ui-monospace,monospace}
+body[data-theme="pergament"]{--bg:#efe2c4;--bg2:#e2d0a6;--fg:#2b1d0e;--muted:#6b5534;--acc:#8b1e1e;--ok:#2f7d32;--bad:#b3261e;--card:#f8efd9;--rand:#8b6b3d;--fokus:#8b1e1e;
+  --titel:Georgia,"Times New Roman",serif;--text:Georgia,"Times New Roman",serif}
+body[data-theme="weltraum"]{--bg:#03030c;--bg2:#0c1030;--fg:#e9f2ff;--muted:#8fa3d9;--acc:#7cf3ff;--ok:#7dff9a;--bad:#ff6b9a;--card:rgba(20,28,70,.85);--rand:#3a56c8;--fokus:#7cf3ff;
+  --titel:"Press Start 2P",monospace;--text:system-ui,Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at top,var(--bg2),var(--bg));color:var(--fg);font-family:var(--text);font-size:min(4.2vh,2.6vw)}
+#sterne{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+body[data-theme="weltraum"] #sterne{display:block}
+.screen{position:fixed;inset:0 0 46px 0;display:none;flex-direction:column;padding:1.8vh 2.2vw 0;z-index:1}
+.screen.an{display:flex}
+h1{font-family:var(--titel);color:var(--acc);margin:0;font-size:min(6vh,4.2vw);letter-spacing:.05em;text-shadow:.35vh .35vh 0 rgba(0,0,0,.35)}
+.sub{color:var(--muted);margin:.6vh 0 2vh}
+button{font:inherit;color:inherit;background:var(--card);border:.35vh solid var(--rand);border-radius:1.2vh;cursor:pointer}
+.f{outline:.6vh solid var(--fokus);outline-offset:.3vh}
+
+/* Menü */
+#menu{align-items:center;text-align:center}
+.zeilen{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh 1.6vw;width:96vw;margin-top:1vh}
+.zeile{display:flex;flex-direction:column;gap:.2vh;background:var(--card);border:.25vh solid var(--rand);border-radius:1.2vh;padding:.8vh 1.2vw;justify-content:center}
+.zeile:last-child{grid-column:1/-1;min-height:0}
+.zeile .lab{text-align:left;color:var(--muted);font-size:1em}
+.wahl{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.wahl b{font-size:2.3em;line-height:1.1}
+.pfeil{color:var(--acc);font-family:var(--titel);font-size:1.1em;padding:.4vh 1vw;background:none;border:0}
+.info{color:var(--muted);font-size:1.05em;text-align:center;margin-top:.3vh}
+#menuKnoepfe{display:flex;gap:1.5vw;margin-top:2.2vh;width:96vw}
+#menuKnoepfe button{flex:1}
+#startBtn{flex:2!important}
+#menuKnoepfe button{font-family:var(--titel);font-size:min(3.4vh,2.2vw);padding:1.4vh 2vw}
+#startBtn{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+/* Bestenliste */
+#liste{align-items:center;text-align:center}
+.tabs{display:flex;align-items:center;gap:1.5vw;margin:1vh 0}
+.tabs b{font-size:1.2em;min-width:30vw}
+table.bl{width:min(94vw,160vh);border-collapse:collapse;font-size:.95em}
+table.bl th{color:var(--muted);font-weight:normal;text-align:left;padding:.5vh 1vw;border-bottom:.3vh solid var(--rand)}
+table.bl td,table.bl th{white-space:nowrap}
+table.bl td{text-align:left;padding:.55vh 1vw;border-bottom:.15vh solid var(--rand)}
+table.bl td.p{font-family:var(--titel);color:var(--acc);font-size:.75em}
+table.bl tr.neu td{background:var(--card);color:var(--acc)}
+.leer{color:var(--muted);margin:4vh}
+#eintrag{display:none;gap:1vw;align-items:center;background:var(--card);border:.35vh solid var(--rand);border-radius:1.2vh;padding:1.2vh 1.5vw}
+#nameIn{font:inherit;width:22vw;background:var(--bg);color:var(--fg);border:.3vh solid var(--rand);border-radius:1vh;padding:.6vh 1vw}
+#eintrag button{font-family:var(--titel);font-size:.7em;padding:1.2vh 2vw}
+
+/* Spiel */
+#kopf{display:flex;justify-content:space-between;align-items:center;gap:1.5vw;font-size:.95em}
+#kopf .links{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kopf .kat{color:var(--acc)}
+#status{display:flex;gap:1vw;align-items:center;justify-content:flex-end;flex:none}
+#status .pill{background:var(--card);border:.3vh solid var(--rand);border-radius:99vh;padding:.3vh 1.2vw}
+#zeitbar{height:1.3vh;background:var(--card);border-radius:99vh;margin:.9vh 0 .5vh;overflow:hidden;border:.2vh solid var(--rand)}
+#zeit{height:100%;width:100%;background:var(--ok);transition:width .25s linear}
+#fortschritt{display:flex;gap:.25vw;height:1.6vh;margin:.2vh 0 .4vh}
+#fortschritt i{flex:1;border-radius:.4vh;background:var(--card);border:.15vh solid var(--rand)}
+#fortschritt i.ok{background:var(--ok);border-color:var(--ok)}#fortschritt i.no{background:var(--bad);border-color:var(--bad)}
+#fortschritt i.halb{background:var(--acc);border-color:var(--acc)}#fortschritt i.jetzt{border-color:var(--fokus);border-width:.35vh}
+#fortschritt.lang{gap:0;border-radius:99vh;overflow:hidden;border:.2vh solid var(--rand);background:var(--card)}
+#fortschritt.lang i{flex:none;border:0;border-radius:0}
+#drache{display:none;align-items:center;gap:.8vw;flex:1;max-width:38vw}
+#drache .hp{flex:1;height:2vh;background:var(--card);border-radius:99vh;overflow:hidden;border:.2vh solid var(--rand)}
+#drache .hp i{display:block;height:100%;background:var(--bad);transition:width .4s}
+#wer{font-family:var(--titel);font-size:.6em;color:var(--acc);margin-left:1vw}
+#frage{font-size:2.4em;line-height:1.12;margin:.8vh 0 1.4vh;overflow-wrap:break-word;hyphens:auto}
+#antworten{flex:1;display:grid;gap:1.4vh 1vw;grid-auto-rows:auto;align-content:center;min-height:0;overflow:hidden}
+#antworten:not(.g4):not(.g2){display:flex;flex-direction:column}
+#antworten.g4{grid-template-columns:1fr 1fr}
+#antworten.g2{grid-template-columns:1fr 1fr}
+.ant{padding:.7vh 1.1vw;border-width:.25vh;text-align:left;display:flex;gap:.9vw;align-items:center;min-height:0;overflow:hidden;line-height:1.1;hyphens:auto;overflow-wrap:break-word}
+.ant .txt{font-size:1.6em}
+.ant .buch{font-family:var(--titel);font-size:.6em;color:var(--acc);flex:none}
+.ant.richtig{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.ant.falsch{background:var(--bad);color:#fff;border-color:var(--bad)}
+.ant .wer{margin-left:auto;font-size:.75em;opacity:.9}
+/* Schätzen */
+.schaetz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;flex:1}
+.zahl{font-family:var(--titel);font-size:min(11vh,7vw);color:var(--acc)}
+.regler{display:flex;gap:1.5vw;align-items:center}
+.regler button{font-family:var(--titel);font-size:1.2em;padding:1.8vh 2vw;min-width:11vw}
+.hinweis{color:var(--muted);font-size:1em;text-align:center}
+#eingabe{font:inherit;font-size:1.3em;width:16vw;text-align:center;background:var(--card);color:var(--fg);border:.3vh solid var(--rand);border-radius:1vh;padding:.6vh}
+/* Ordnen */
+.ordnen{display:flex;flex-direction:column;gap:1vh;width:100%}
+.ordnen .oitem{flex:none}
+.oitem{padding:.6vh 1.1vw;text-align:left;display:flex;gap:1.2vw;align-items:center}
+.oitem .nr{font-family:var(--titel);color:var(--acc);font-size:.7em}
+.oitem.gepackt{background:var(--acc);color:var(--bg);transform:scale(1.02)}
+.oitem.richtig{border-color:var(--ok);box-shadow:inset 0 0 0 .4vh var(--ok)}
+.oitem.falsch{border-color:var(--bad);box-shadow:inset 0 0 0 .4vh var(--bad)}
+.oitem small{margin-left:auto;color:var(--muted)}
+#fertigBtn{align-self:center;width:32%;font-family:var(--titel);font-size:.75em;padding:1vh 2vw;background:var(--acc);color:var(--bg);border-color:var(--acc)}
+
+/* Auflösung */
+#aufl{display:none;align-items:center;gap:1.5vw;background:var(--card);border:.25vh solid var(--rand);border-radius:1.2vh;padding:.9vh 1.3vw;margin-top:1.2vh;font-size:1.12em}
+#auflText{flex:1}
+#aufl .titel{font-family:var(--titel);font-size:.8em;margin-bottom:.8vh}
+#aufl .q{color:var(--muted);font-size:.72em;margin-top:.8vh}
+#weiterBtn{flex:none;font-family:var(--titel);font-size:.8em;padding:1.6vh 2vw;background:var(--acc);color:var(--bg);border-color:var(--acc)}
+
+/* Vorhang (geheime Antwort im Duell) */
+#vorhang{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;background:var(--bg)}
+#vorhang.an{display:flex}
+#vorhang .gross{font-family:var(--titel);color:var(--acc);font-size:min(5vh,3.6vw)}
+#vorhang button{font-family:var(--titel);font-size:min(3vh,2vw);padding:1.8vh 4vw;background:var(--acc);color:var(--bg);border-color:var(--acc)}
+
+/* Ende */
+#ende{align-items:center;justify-content:center;text-align:center;gap:2vh}
+#ende .gross{font-size:2.8em}
+#ende h1{font-size:min(8vh,5vw)}
+#ende .sub{font-size:1.15em}
+#ende .knoepfe{display:flex;gap:2vw}
+#ende .knoepfe button,#liste button{font-family:var(--titel);font-size:.8em;padding:1.6vh 3vw}
+</style>
+</head>
+<body data-theme="arcade">
+<canvas id="sterne"></canvas>
+
+<!-- ================= MENÜ ================= -->
+<section id="menu" class="screen an">
+  <h1>⚔ QUIZKALIBUR</h1>
+  <div class="sub">Zieh das Wissen aus dem Stein – allein, im Duell oder gemeinsam gegen den Quizdrachen.</div>
+  <div class="zeilen" id="zeilen"></div>
+  <div id="menuKnoepfe"><button id="startBtn">▶ START</button><button id="neuBtn" style="display:none">↺ NEU</button><button id="listeBtn">🏆 BESTENLISTE</button></div>
+</section>
+
+<!-- ================= SPIEL ================= -->
+<section id="spiel" class="screen">
+  <div id="kopf"><div class="links"><span class="kat" id="katName"></span> · <span id="nr"></span> <span id="wer"></span></div><div id="drache"><span>🐉</span><div class="hp"><i id="hpBar"></i></div><span id="hpTxt"></span></div><div id="status"></div></div>
+  <div id="zeitbar"><div id="zeit"></div></div>
+  <div id="fortschritt"></div>
+  <div id="frage"></div>
+  <div id="antworten"></div>
+  <div id="aufl"><div id="auflText"></div><button id="weiterBtn">WEITER ▶</button></div>
+</section>
+
+<!-- ================= ENDE ================= -->
+<section id="ende" class="screen">
+  <h1 id="endeTitel"></h1>
+  <div class="gross" id="endeText"></div>
+  <div id="endeDetail" class="sub"></div>
+  <div id="eintrag"><span>🏆 Bestenliste! Name:</span><input id="nameIn" maxlength="14" autocomplete="off"><button id="eintragBtn">EINTRAGEN</button></div>
+  <div class="knoepfe"><button id="nochmalBtn">NOCHMAL</button><button id="menuBtn">MENÜ</button><button id="endeListeBtn">🏆 LISTE</button></div>
+</section>
+
+<!-- ================= BESTENLISTE ================= -->
+<section id="liste" class="screen">
+  <h1>🏆 BESTENLISTE</h1>
+  <div class="tabs"><button class="pfeil" id="tabL">◀</button><b id="tabName"></b><button class="pfeil" id="tabR">▶</button></div>
+  <div class="sub" style="margin:0 0 1vh">◀ ▶ Regel wechseln · Top 10 je Regel</div>
+  <div id="listeTab"></div>
+  <div class="knoepfe" style="margin-top:2vh"><button id="listeZurueck">◀ ZURÜCK</button></div>
+</section>
+
+<div id="vorhang"><div class="gross" id="vorhangText"></div><div id="vorhangSub" class="sub"></div><button id="vorhangBtn">BEREIT ▶</button></div>
+
+<script src="fragen.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- Hilfen ---------- */
+function mischen(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ---------- Einstellungen ---------- */
+var katKeys=Object.keys(KATEGORIEN);
+var OPT={
+  modus:{lab:"Modus",werte:[["solo","Solo","Allein: Punkte sammeln, 3 Leben"],["duell","1 gegen 1","Geheim antworten, abwechselnd – wer hat mehr Punkte?"],["team","Team gegen Drache","Gemeinsam: Richtige Antworten treffen den Quizdrachen"]]},
+  regel:{lab:"Regel",werte:[["klassik","Klassik","30 Sekunden pro Frage"],["blitz","Blitz","12 Sekunden pro Frage – schnell sein!"],["sudden","Sudden Death","Nur 1 Leben (im Duell: 20 Sekunden)"],["tempo","Tempo-Punkte","Jede Frage auf Zeit: je schneller richtig, desto mehr Punkte – falsch = −100"],["zeitjagd","Zeitjagd","3 Minuten: so viele Fragen wie möglich (richtig +5 s, falsch −5 s)"],["marathon","Marathon","ALLE Fragen der Kategorie, ohne Leben – Fortschritt wird gespeichert"]]},
+  kat:{lab:"Kategorie",werte:[["alle","Alle Kategorien","Bunte Mischung aus allen Bereichen"],["germ","Germanistik-Mix","Mediävistik, Neuere dt. Literatur, Linguistik"],["allg","Allgemeinwissen-Mix","Geografie, Geschichte, Kulinarik, Kunst & Gemischtes"]].concat(katKeys.map(function(k){return[k,KATEGORIEN[k].icon+" "+KATEGORIEN[k].name,"Nur diese Kategorie"]}))},
+  anzahl:{lab:"Fragen",werte:[["10","10","ca. 5–8 Minuten"],["15","15","ca. 8–12 Minuten"],["20","20","ca. 12–15 Minuten"],["alle","Alle passenden","so viele, wie es gibt"]]},
+  theme:{lab:"Theme",werte:[["arcade","Arcade","Retro-Pixel"],["pergament","Pergament","Alte Bibliothek"],["weltraum","Weltraum","Sternenhimmel"]]}
+};
+var reihen=["modus","regel","kat","anzahl","theme"];
+var wahl={};
+try{wahl=JSON.parse(localStorage.getItem("quizkalibur")||"{}")}catch(e){}
+reihen.forEach(function(r){var w=OPT[r].werte;if(!w.some(function(x){return x[0]===wahl[r]}))wahl[r]=w[0][0]});
+function speichern(){try{localStorage.setItem("quizkalibur",JSON.stringify(wahl))}catch(e){}}
+var MKEY="quizkalibur-marathon",BKEY="quizkalibur-bestenliste";
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function marathonSpeicher(){var m=lsGet(MKEY,null);return(m&&wahl.regel==="marathon"&&m.modus===wahl.modus&&m.kat===wahl.kat&&m.fragen&&m.fragen.length)?m:null}
+function label(r,v){var w=OPT[r].werte.filter(function(x){return x[0]===v})[0];return w?w[1]:v}
+
+function baueMenu(){
+  var h="",m=marathonSpeicher(),endlos=wahl.regel==="marathon"||wahl.regel==="zeitjagd";
+  reihen.forEach(function(r,i){
+    var w=OPT[r].werte,idx=w.findIndex(function(x){return x[0]===wahl[r]}),v=w[idx],info=v[2];
+    if(r==="regel"&&m)info="Gespeichert bei Frage "+(m.i+1)+"/"+m.fragen.length+" – NEU = von vorn";
+    if(r==="modus"&&endlos&&wahl.modus==="solo")info="Allein: Punkte sammeln, ohne Leben";
+    if(r==="anzahl"&&endlos)info=wahl.regel==="marathon"?"Marathon: es kommen ALLE passenden Fragen":"Zeitjagd: so viele, wie du in 3 Minuten schaffst";
+    h+='<div class="zeile" data-r="'+r+'" data-i="'+i+'"><div class="lab">'+OPT[r].lab+'</div><div><div class="wahl"><button class="pfeil" data-d="-1">◀</button><b>'+esc(v[1])+'</b><button class="pfeil" data-d="1">▶</button></div><div class="info">'+esc(info)+'</div></div></div>';
+  });
+  $("zeilen").innerHTML=h;
+  $("startBtn").textContent=m?"▶ WEITER ("+(m.i+1)+"/"+m.fragen.length+")":"▶ START";
+  $("neuBtn").style.display=m?"":"none";
+  document.body.setAttribute("data-theme",wahl.theme);
+  markiereMenu();passeMenu();
+}
+function aendere(r,d){var w=OPT[r].werte,idx=w.findIndex(function(x){return x[0]===wahl[r]});wahl[r]=w[(idx+d+w.length)%w.length][0];speichern();baueMenu()}
+$("zeilen").addEventListener("click",function(e){var z=e.target.closest(".zeile");if(!z)return;menuFokus=+z.dataset.i;var p=e.target.closest(".pfeil");aendere(z.dataset.r,p?+p.dataset.d:1)});
+$("startBtn").onclick=function(){starten(false)};$("neuBtn").onclick=function(){starten(true)};$("listeBtn").onclick=function(){zeigeListe("menu")};
+var menuFokus=0,knopfFokus=0;
+function menuKnoepfe(){return[$("startBtn"),$("neuBtn"),$("listeBtn")].filter(function(b){return b.style.display!=="none"})}
+function markiereMenu(){var z=document.querySelectorAll(".zeile");z.forEach(function(el,i){el.classList.toggle("f",i===menuFokus)});
+  var kb=menuKnoepfe();if(knopfFokus>=kb.length)knopfFokus=kb.length-1;[$("startBtn"),$("neuBtn"),$("listeBtn")].forEach(function(b){b.classList.remove("f")});
+  if(menuFokus===reihen.length)kb[knopfFokus].classList.add("f")}
+
+/* ---------- Spielzustand ---------- */
+var S=null;
+function zeitProFrage(typ){if(wahl.regel==="tempo")return typ==="schaetzen"||typ==="ordnen"?25:15;return wahl.regel==="blitz"?12:(wahl.regel==="sudden"&&wahl.modus==="duell"?20:30)}
+function starten(neu){
+  if(neu===true)lsSet(MKEY,null);
+  var m=marathonSpeicher();
+  var pool=FRAGEN.filter(function(f){
+    if(wahl.kat==="alle")return true;
+    if(wahl.kat==="germ")return["mediaevistik","ndl","linguistik"].indexOf(f.kat)>=0;
+    if(wahl.kat==="allg")return["allgemein","geografie","geschichte","kulinarik","kunst"].indexOf(f.kat)>=0;
+    return f.kat===wahl.kat});
+  pool=mischen(pool);
+  var endlos=wahl.regel==="marathon"||wahl.regel==="zeitjagd";
+  var n=(endlos||wahl.anzahl==="alle")?pool.length:Math.min(pool.length,+wahl.anzahl);
+  var fragen=pool.slice(0,n);
+  var leben=wahl.regel==="sudden"?1:3;
+  S={fragen:fragen,i:0,modus:wahl.modus,
+     spieler:wahl.modus==="duell"?[{name:"Spieler 1",punkte:0,richtig:0},{name:"Spieler 2",punkte:0,richtig:0}]:[{name:wahl.modus==="team"?"Team":"Du",punkte:0,richtig:0}],
+     leben:leben,lebenMax:leben,serie:0,besteSerie:0,
+     drache:Math.max(3,Math.ceil(n*0.6)),dracheMax:Math.max(3,Math.ceil(n*0.6)),
+     regel:wahl.regel,kat:wahl.kat,verlauf:[],zeitMax:180000,zeitRest:wahl.modus==="duell"?[180000,180000]:[180000]};
+  if(S.regel==="zeitjagd"){S.drache=S.dracheMax=15}
+  if(S.regel==="marathon"){
+    if(m){var map={};FRAGEN.forEach(function(f){map[f.frage]=f});var fr=m.fragen.map(function(t){return map[t]}).filter(Boolean);
+      if(fr.length){S.fragen=fr;S.i=Math.min(m.i,fr.length-1);S.spieler=m.spieler;S.serie=m.serie||0;S.besteSerie=m.besteSerie||0;S.drache=m.drache;S.dracheMax=m.dracheMax;S.verlauf=m.verlauf||[]}}
+    marathonSichern();
+  }
+  zeige("spiel");
+  naechsteFrage();
+}
+function marathonSichern(){lsSet(MKEY,{modus:S.modus,kat:S.kat,fragen:S.fragen.map(function(f){return f.frage}),i:S.i,spieler:S.spieler,serie:S.serie,besteSerie:S.besteSerie,drache:S.drache,dracheMax:S.dracheMax,verlauf:S.verlauf})}
+function ohneLeben(){return S.regel==="marathon"||S.regel==="zeitjagd"||S.regel==="tempo"}
+function sg(n){return(n<0?"−":"+")+fmt(Math.abs(n))}
+function tempoPkt(rest){return 50+Math.round(250*rest)}
+function zeige(id){["menu","spiel","ende","liste"].forEach(function(s){$(s).classList.toggle("an",s===id)});ansicht=id}
+var ansicht="menu";
+
+/* ---------- Frage aufbauen ---------- */
+var F=null; // aktuelle Frage-Runde
+function naechsteFrage(){
+  var zeitVorbei=S.regel==="zeitjagd"&&S.zeitRest.every(function(z){return z<=0});
+  if(S.i>=S.fragen.length||zeitVorbei||(S.modus!=="duell"&&!ohneLeben()&&S.leben<=0)||(S.modus==="team"&&S.regel!=="marathon"&&S.drache<=0)){return ende()}
+  var q=S.fragen[S.i];
+  F={q:q,zug:0,antworten:[],fertig:false};
+  // Antwortreihenfolge immer zufällig – auch die richtige Antwort steht nie fest an einer Stelle
+  if(q.typ==="abcd"||q.typ==="ab"){F.opts=mischen(q.antworten.map(function(t,k){return{t:t,ok:k===0}}))}
+  if(q.typ==="ordnen"){var o;do{o=mischen(q.reihenfolge)}while(o.join("|")===q.reihenfolge.join("|"));F.start=o}
+  $("katName").textContent=KATEGORIEN[q.kat].icon+" "+KATEGORIEN[q.kat].name;
+  $("nr").textContent=S.regel==="zeitjagd"?"Frage "+(S.i+1):"Frage "+(S.i+1)+"/"+S.fragen.length;
+  $("frage").textContent=q.frage;
+  $("aufl").style.display="none";
+  zugStarten();
+}
+function leereAntwort(){var q=F.q;return{wahl:-1,wert:q.min,liste:(F.start||q.reihenfolge||[]).slice(),zeitAus:true,rest:0,leer:true}}
+function zugStarten(){
+  var q=F.q;
+  if(S.regel==="zeitjagd"&&S.zeitRest[F.zug]<=0){
+    F.antworten[F.zug]=leereAntwort();
+    if(S.modus==="duell"&&F.zug===0){F.zug=1;return zugStarten()}
+    if(!F.gerendert)renderEingabe();
+    return aufloesen()}
+  if(S.modus==="duell"){
+    var p=S.spieler[F.zug],a=S.spieler[1-F.zug];
+    $("wer").textContent="▶ "+p.name+" geheim";
+    vorhang(p.name+" ist dran", a.name+" bitte wegschauen! 🙈", function(){renderEingabe();timerStart()});
+  }else{
+    $("wer").textContent="";
+    renderEingabe();timerStart();
+  }
+  statusZeigen();
+}
+function vorhang(t,sub,weiter){
+  $("vorhangText").textContent=t;$("vorhangSub").textContent=sub;$("vorhang").classList.add("an");
+  $("antworten").innerHTML="";
+  vorhangWeiter=function(){$("vorhang").classList.remove("an");vorhangWeiter=null;weiter()};
+}
+var vorhangWeiter=null;
+$("vorhangBtn").onclick=function(){if(vorhangWeiter)vorhangWeiter()};
+
+var fokus=0,eing=null;
+function renderEingabe(){
+  F.gerendert=true;
+  var q=F.q,box=$("antworten");box.className="";box.innerHTML="";fokus=-1;eing=null;
+  if(q.typ==="abcd"||q.typ==="ab"){
+    box.className=q.typ==="abcd"?"g4":"g2";
+    F.opts.forEach(function(o,k){
+      var b=document.createElement("button");b.className="ant";
+      b.innerHTML='<span class="buch">'+"ABCD"[k]+'</span><span class="txt">'+esc(o.t)+'</span>';
+      b.onclick=function(){fokus=k;markiere();abgeben(k)};box.appendChild(b)});
+  }else if(q.typ==="schaetzen"){
+    var mitte=Math.round((q.min+q.max)/2/q.schritt)*q.schritt;
+    eing={wert:mitte,schritt:q.schritt};
+    box.innerHTML='<div class="schaetz"><div class="zahl" id="zahl"></div>'+
+      '<div class="regler"><button data-a="-10">◀◀</button><button data-a="-1">◀</button><input id="eingabe" inputmode="numeric"><button data-a="1">▶</button><button data-a="10">▶▶</button></div>'+
+      '<div class="hinweis">◀ ▶ ändern · ▲ ▼ Schrittweite (<span id="sw"></span>) · OK = festlegen</div>'+
+      '<button id="schaetzOk" class="ant" style="justify-content:center;flex:none;padding:1.8vh 5vw;font-size:1.4em">✔ FESTLEGEN</button></div>';
+    box.querySelectorAll(".regler button").forEach(function(b){b.onclick=function(){schaetzSchritt(+b.dataset.a)}});
+    $("eingabe").addEventListener("change",function(){var v=parseInt(this.value.replace(/\D/g,""),10);if(!isNaN(v)){eing.wert=Math.max(q.min,Math.min(q.max,v));schaetzZeigen()}});
+    $("eingabe").addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Enter"){this.dispatchEvent(new Event("change"));abgeben()}});
+    $("schaetzOk").onclick=function(){abgeben()};
+    schaetzZeigen();
+  }else if(q.typ==="ordnen"){
+    eing={liste:F.start.slice(),gepackt:-1};
+    box.innerHTML='<div class="ordnen" id="olist"></div>';
+    ordnenZeigen();
+  }
+  markiere();
+}
+function schaetzZeigen(){var q=F.q;$("zahl").textContent=fmt(eing.wert)+(q.einheit?" "+q.einheit:"");$("eingabe").value=eing.wert;$("sw").textContent=fmt(eing.schritt)}
+function schaetzSchritt(m){var q=F.q,s=eing.schritt*(Math.abs(m)===10?10:1)*(m<0?-1:1);eing.wert=Math.max(q.min,Math.min(q.max,eing.wert+s));schaetzZeigen()}
+function schaetzSchrittweite(d){var q=F.q,s=eing.schritt;s=d>0?s*10:s/10;if(s<q.schritt)s=q.schritt;if(s>(q.max-q.min)/2)s=eing.schritt;eing.schritt=s;schaetzZeigen()}
+function ordnenZeigen(aufl){
+  var q=F.q,h="";
+  eing.liste.forEach(function(t,k){
+    var cls="ant oitem"+(eing.gepackt===k?" gepackt":"");
+    if(aufl)cls+=(t===q.reihenfolge[k]?" richtig":" falsch");
+    var jahr=aufl?'<small>'+esc(q.jahre[q.reihenfolge.indexOf(t)])+'</small>':"";
+    h+='<button class="'+cls+'" data-k="'+k+'"><span class="nr">'+(k+1)+'.</span><span class="txt">'+esc(t)+'</span>'+jahr+'</button>'});
+  if(!aufl)h+='<button id="fertigBtn">✔ FERTIG</button>';
+  $("olist").innerHTML=h;
+  if(aufl)return;
+  $("olist").querySelectorAll(".oitem").forEach(function(b){b.onclick=function(){ordnenOk(+b.dataset.k)}});
+  $("fertigBtn").onclick=function(){abgeben()};
+  markiere();
+}
+function ordnenOk(k){
+  if(eing.gepackt<0){eing.gepackt=k;fokus=k}
+  else{var a=eing.gepackt,t=eing.liste[a];eing.liste[a]=eing.liste[k];eing.liste[k]=t;eing.gepackt=-1;fokus=k}
+  ordnenZeigen();
+}
+function ordnenBewege(d){ // gepacktes Element mit Pfeilen verschieben
+  var a=eing.gepackt,b=a+d;if(b<0||b>=eing.liste.length)return;
+  var t=eing.liste[a];eing.liste[a]=eing.liste[b];eing.liste[b]=t;eing.gepackt=b;fokus=b;ordnenZeigen()}
+function fokusElemente(){
+  if(F&&!F.fertig){
+    if(F.q.typ==="abcd"||F.q.typ==="ab")return[].slice.call(document.querySelectorAll("#antworten .ant"));
+    if(F.q.typ==="ordnen")return[].slice.call(document.querySelectorAll("#olist button"));
+    if(F.q.typ==="schaetzen")return[$("schaetzOk")];
+  }
+  return[$("weiterBtn")];
+}
+function markiere(){document.querySelectorAll(".f").forEach(function(e){e.classList.remove("f")});if(ansicht!=="spiel")return;var el=fokusElemente();if(el[fokus])el[fokus].classList.add("f")}
+
+/* ---------- Timer ---------- */
+var tEnde=0,tGesamt=0,tLauf=null;
+function timerStart(){F.tStart=Date.now();if(S.regel==="zeitjagd"){tGesamt=S.zeitMax;tEnde=Date.now()+S.zeitRest[F.zug]}else{tGesamt=zeitProFrage(F.q.typ)*1000;tEnde=Date.now()+tGesamt}clearInterval(tLauf);tLauf=setInterval(tick,200);tick()}
+function uhr(ms){var s=Math.ceil(Math.max(0,ms)/1000);return"⏱ "+Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function tick(){var rest=Math.max(0,tEnde-Date.now()),p=rest/tGesamt;if(S.regel==="zeitjagd"&&$("uhr"))$("uhr").textContent=uhr(rest);if(S.regel==="tempo"&&$("jetzt"))$("jetzt").textContent="⚡ +"+tempoPkt(p);$("zeit").style.width=(p*100)+"%";$("zeit").style.background=p>.5?"var(--ok)":p>.2?"var(--acc)":"var(--bad)";if(rest<=0){clearInterval(tLauf);abgeben(-1,true)}}
+function restAnteil(){return Math.max(0,(tEnde-Date.now())/tGesamt)}
+
+/* ---------- Antwort abgeben & werten ---------- */
+function abgeben(k,zeitAus){
+  if(!F||F.fertig||$("vorhang").classList.contains("an"))return;
+  clearInterval(tLauf);
+  var q=F.q,a={rest:restAnteil()};
+  if(q.typ==="abcd"||q.typ==="ab"){a.wahl=(typeof k==="number"&&k>=0)?k:-1}
+  else if(q.typ==="schaetzen"){a.wert=eing.wert}
+  else if(q.typ==="ordnen"){a.liste=eing.liste.slice()}
+  a.zeitAus=!!zeitAus;a.sek=(((Date.now()-F.tStart)/1000).toFixed(1)).replace(".",",")+" s";
+  if(S.regel==="zeitjagd"){S.zeitRest[F.zug]=Math.max(0,tEnde-Date.now());a.rest=Math.max(0,1-(Date.now()-F.tStart)/15000)}
+  F.antworten[F.zug]=a;
+  if(S.modus==="duell"&&F.zug===0){F.zug=1;zugStarten();return}
+  aufloesen();
+}
+function bewerte(a){var e=bewerteBasis(a);if(S.regel==="tempo"){e.pkt=e.richtig?tempoPkt(a.rest)+(e.volltreffer?50:0):-100}return e}
+function bewerteBasis(a){ // liefert {pkt, richtig, text}
+  var q=F.q;
+  if(a.leer)return{richtig:false,pkt:0,diff:q.max-q.min,n:0};
+  if(q.typ==="abcd"||q.typ==="ab"){var ok=a.wahl>=0&&F.opts[a.wahl].ok;return{richtig:ok,pkt:ok?100+Math.round(50*a.rest):0}}
+  if(q.typ==="schaetzen"){
+    var diff=Math.abs(a.wert-q.wert),spanne=(q.max-q.min);
+    var volltreffer=diff<=q.toleranz;
+    var pkt=volltreffer?150:Math.max(0,Math.round(100*(1-diff/(spanne*0.15))));
+    return{richtig:volltreffer||pkt>=60,pkt:pkt,diff:diff,volltreffer:volltreffer}}
+  if(q.typ==="ordnen"){var n=0;a.liste.forEach(function(t,i){if(t===q.reihenfolge[i])n++});
+    return{richtig:n===q.reihenfolge.length,pkt:n*25+(n===q.reihenfolge.length?50:0),n:n}}
+}
+function aufloesen(){
+  F.fertig=true;var q=F.q;
+  var erg=F.antworten.map(bewerte);
+  // Duell beim Schätzen: Wer näher dran ist, bekommt den Bonus
+  if(S.modus==="duell"&&q.typ==="schaetzen"){
+    var d0=erg[0].diff,d1=erg[1].diff;
+    erg.forEach(function(e,i){var meins=i?d1:d0,anderes=i?d0:d1;if(meins<=anderes){e.pkt+=50;e.naeher=true}});
+  }
+  var titel="";
+  if(S.modus==="duell"){
+    erg.forEach(function(e,i){S.spieler[i].punkte+=e.pkt;if(e.richtig)S.spieler[i].richtig++;
+      if(S.regel==="zeitjagd"&&!F.antworten[i].leer)S.zeitRest[i]=Math.max(0,S.zeitRest[i]+(e.richtig?5000:-5000))});
+    titel=erg.map(function(e,i){return S.spieler[i].name+": "+(e.richtig?"✔":"✘")+" "+sg(e.pkt)}).join("   ");
+  }else{
+    var e=erg[0],sp=S.spieler[0];
+    if(e.richtig){S.serie++;S.besteSerie=Math.max(S.besteSerie,S.serie);var mult=S.serie>=5?3:S.serie>=3?2:1;e.pkt*=mult;sp.richtig++;
+      if(S.modus==="team"){S.drache=Math.max(0,S.drache-(S.serie>=3?2:1))}
+      titel="✔ RICHTIG! "+sg(e.pkt)+(S.regel==="tempo"?"  (in "+F.antworten[0].sek+")":"")+(mult>1?"  (Serie ×"+mult+")":"")+(S.modus==="team"?"  – Treffer am Drachen!":"");
+    }else{S.serie=0;if(!ohneLeben())S.leben--;titel=(F.antworten[0].zeitAus&&q.typ!=="schaetzen"&&q.typ!=="ordnen"?"⏰ ZEIT ABGELAUFEN":"✘ LEIDER FALSCH")+(e.pkt<0?"  "+sg(e.pkt)+" Punkte":e.pkt?"  (+"+e.pkt+" Teilpunkte)":"")+(ohneLeben()?"":"  – ein Herz weniger");}
+    if(S.regel==="zeitjagd"&&!F.antworten[0].leer&&S.zeitRest[0]>0){S.zeitRest[0]=Math.max(0,S.zeitRest[0]+(e.richtig?5000:-5000));titel+=e.richtig?"  ⏱ +5 s":"  ⏱ −5 s"}
+    sp.punkte+=e.pkt;
+  }
+  var nOk=erg.filter(function(e){return e.richtig}).length;S.verlauf.push(nOk===erg.length?"ok":nOk===0?"no":"halb");
+  // Anzeige
+  if(q.typ==="abcd"||q.typ==="ab"){
+    var bs=document.querySelectorAll("#antworten .ant");
+    F.opts.forEach(function(o,k){if(o.ok)bs[k].classList.add("richtig")});
+    F.antworten.forEach(function(a,i){if(a.wahl>=0){if(!F.opts[a.wahl].ok)bs[a.wahl].classList.add("falsch");
+      if(S.modus==="duell"){var s=document.createElement("span");s.className="wer";s.textContent=(bs[a.wahl].querySelector(".wer")?"":"")+"S"+(i+1);bs[a.wahl].appendChild(s)}}});
+  }else if(q.typ==="schaetzen"){
+    var t='Richtig: <b>'+fmt(q.wert)+(q.einheit?" "+q.einheit:"")+'</b><br>';
+    F.antworten.forEach(function(a,i){t+=(S.modus==="duell"?S.spieler[i].name:"Dein Tipp")+": "+fmt(a.wert)+" (daneben: "+fmt(erg[i].diff)+")"+(erg[i].volltreffer?" 🎯 Volltreffer!":"")+(erg[i].naeher&&S.modus==="duell"?" 🏅 näher dran":"")+"<br>"});
+    document.querySelector(".schaetz").innerHTML='<div class="hinweis" style="font-size:1.15em;color:var(--fg)">'+t+'</div>';
+  }else if(q.typ==="ordnen"){
+    if(S.modus==="duell"){eing.liste=q.reihenfolge.slice()}
+    ordnenZeigen(true);
+    if(S.modus==="duell"){titel+="   (richtige Plätze: "+erg.map(function(e,i){return"S"+(i+1)+" "+e.n+"/4"}).join(", ")+")"}
+  }
+  var ql=q.quellen.map(function(x){return esc(x[0])}).join(" · ");
+  $("auflText").innerHTML='<div class="titel" style="color:'+(S.modus==="duell"?"var(--acc)":(erg[0].richtig?"var(--ok)":"var(--bad)"))+'">'+esc(titel)+'</div><div>'+esc(q.erklaerung)+'</div><div class="q">Quellen: '+ql+'</div>';
+  $("aufl").style.display="flex";
+  fokus=0;statusZeigen();markiere();
+  passeAn();
+}
+$("weiterBtn").onclick=function(){S.i++;if(S.regel==="marathon"&&S.i<S.fragen.length)marathonSichern();naechsteFrage()};
+
+function statusZeigen(){
+  var h="";
+  if(S.regel==="zeitjagd")h+='<span class="pill" id="uhr">'+uhr(S.zeitRest[F?F.zug:0])+'</span>';
+  if(S.regel==="tempo"&&F&&!F.fertig)h+='<span class="pill" id="jetzt">⚡ +'+tempoPkt(1)+'</span>';
+  if(S.modus==="duell"){S.spieler.forEach(function(p){h+='<span class="pill">'+esc(p.name)+": "+fmt(p.punkte)+'</span>'})}
+  else{
+    if(!ohneLeben())h+='<span class="pill">'+"❤".repeat(Math.max(0,S.leben))+"🖤".repeat(Math.max(0,S.lebenMax-S.leben))+'</span>';
+    h+='<span class="pill">⭐ '+fmt(S.spieler[0].punkte)+'</span>';
+    if(S.serie>=2)h+='<span class="pill">🔥 '+S.serie+'er-Serie</span>';
+  }
+  $("status").innerHTML=h;
+  fortschrittZeigen();
+  $("drache").style.display=S.modus==="team"?"flex":"none";
+  if(S.modus==="team"){$("hpBar").style.width=(100*S.drache/S.dracheMax)+"%";$("hpTxt").textContent=S.drache+"/"+S.dracheMax+" HP"}
+}
+
+function fortschrittZeigen(){
+  var fb=$("fortschritt"),n=S.fragen.length,h="",k;fb.className="";
+  if(S.regel==="zeitjagd"){var v=S.verlauf.slice(-29);v.forEach(function(x){h+='<i class="'+x+'"></i>'});if(!(F&&F.fertig))h+='<i class="jetzt"></i>';var rest=30-v.length-(F&&F.fertig?0:1);for(k=0;k<rest;k++)h+='<i style="visibility:hidden"></i>'}
+  else if(n<=40){for(k=0;k<n;k++)h+='<i class="'+(S.verlauf[k]||(k===S.i?"jetzt":""))+'"></i>'}
+  else{fb.className="lang";var c={ok:0,halb:0,no:0};S.verlauf.forEach(function(x){c[x]++});["ok","halb","no"].forEach(function(x){h+='<i class="'+x+'" style="width:'+(100*c[x]/n)+'%"></i>'})}
+  fb.innerHTML=h;
+}
+
+/* ---------- Ende ---------- */
+function ende(){
+  clearInterval(tLauf);zeige("ende");var t,tx,d="";
+  if(S.modus==="duell"){
+    var a=S.spieler[0],b=S.spieler[1];
+    t=a.punkte===b.punkte?"UNENTSCHIEDEN!":(a.punkte>b.punkte?a.name:b.name)+" GEWINNT!";
+    tx=fmt(a.punkte)+" : "+fmt(b.punkte);d="Richtige Antworten: "+a.richtig+" : "+b.richtig;
+  }else if(S.modus==="team"){
+    t=S.regel==="marathon"?(S.drache<=0?"🏁 MARATHON GESCHAFFT – DRACHE BESIEGT!":"🏁 MARATHON GESCHAFFT!"):S.regel==="zeitjagd"&&S.drache>0?"⏱ ZEIT UM – DER DRACHE ENTKOMMT …":S.drache<=0?"🐉 DRACHE BESIEGT!":"DER DRACHE ENTKOMMT …";
+    tx="⭐ "+fmt(S.spieler[0].punkte)+" Punkte";d="Richtig: "+S.spieler[0].richtig+" von "+S.verlauf.length+" · Beste Serie: "+S.besteSerie;
+  }else{
+    t=S.regel==="zeitjagd"?"⏱ ZEIT ABGELAUFEN!":S.regel==="marathon"?"🏁 MARATHON GESCHAFFT!":S.leben>0?"🏆 DURCHGESPIELT!":"GAME OVER";tx="⭐ "+fmt(S.spieler[0].punkte)+" Punkte";
+    d="Richtig: "+S.spieler[0].richtig+" von "+S.verlauf.length+" · Beste Serie: "+S.besteSerie;
+    try{var rek=+localStorage.getItem("quizkalibur-rekord")||0;if(S.spieler[0].punkte>rek){localStorage.setItem("quizkalibur-rekord",S.spieler[0].punkte);d+=" · NEUER REKORD!"}else d+=" · Rekord: "+fmt(rek)}catch(e){}
+  }
+  if(S.regel==="marathon")lsSet(MKEY,null);
+  $("endeTitel").textContent=t;$("endeText").textContent=tx;$("endeDetail").textContent=d;
+  // Bestenliste: Solo/Team = Ergebnis, Duell = Sieger:in
+  kandidat=null;
+  if(S.modus==="duell"){var a2=S.spieler[0],b2=S.spieler[1];if(a2.punkte!==b2.punkte){var w=a2.punkte>b2.punkte?a2:b2;kandidat={punkte:w.punkte,richtig:w.richtig,name:""}}}
+  else kandidat={punkte:S.spieler[0].punkte,richtig:S.spieler[0].richtig,name:S.modus==="team"?"Team":""};
+  if(kandidat&&!qualifiziert(kandidat.punkte,S.regel))kandidat=null;
+  $("eintrag").style.display=kandidat?"flex":"none";
+  if(kandidat){$("nameIn").value=kandidat.name||lsGet("quizkalibur-name","")}
+  fokus=kandidat?1:0;endeMarkieren();passeEnde();
+}
+$("nochmalBtn").onclick=function(){starten(true)};$("menuBtn").onclick=function(){zeige("menu");baueMenu()};
+$("endeListeBtn").onclick=function(){zeigeListe("ende")};
+function endeEls(){var l=[];if($("eintrag").style.display!=="none")l.push($("nameIn"),$("eintragBtn"));return l.concat([$("nochmalBtn"),$("menuBtn"),$("endeListeBtn")])}
+function endeMarkieren(){var el=endeEls();if(fokus>=el.length)fokus=el.length-1;document.querySelectorAll(".f").forEach(function(e){e.classList.remove("f")});el[fokus].classList.add("f")}
+
+/* ---------- Bestenliste ---------- */
+var kandidat=null,listeZiel="menu",listeTab=0,neuId=-1;
+var TABS=[["alle","Alle Regeln"]].concat(OPT.regel.werte.map(function(w){return[w[0],w[1]]}));
+function bestenliste(){return lsGet(BKEY,[])}
+function topFuer(l,regel){return l.filter(function(e){return regel==="alle"||e.regel===regel}).sort(function(a,b){return b.punkte-a.punkte}).slice(0,10)}
+function qualifiziert(p,regel){if(!(p>0))return false;var t=topFuer(bestenliste(),regel);return t.length<10||p>t[t.length-1].punkte}
+function eintragen(){
+  if(!kandidat)return;
+  var name=($("nameIn").value||"").trim().slice(0,14)||"Anonym";
+  if(S.modus!=="team")lsSet("quizkalibur-name",name);
+  var l=bestenliste();neuId=Date.now();
+  l.push({id:neuId,name:name,punkte:kandidat.punkte,richtig:kandidat.richtig,von:S.verlauf.length,modus:S.modus,regel:S.regel,kat:S.kat,datum:new Date().toLocaleDateString("de-DE")});
+  // je Regel nur die besten 10 behalten
+  var behalten=[];TABS.slice(1).forEach(function(t){behalten=behalten.concat(topFuer(l,t[0]))});
+  lsSet(BKEY,behalten);kandidat=null;$("nameIn").blur();$("eintrag").style.display="none";
+  listeTab=TABS.findIndex(function(t){return t[0]===S.regel});zeigeListe("ende",true);
+}
+$("eintragBtn").onclick=eintragen;
+function zeigeListe(ziel,tabBehalten){
+  listeZiel=ziel;if(!tabBehalten)listeTab=ziel==="menu"?Math.max(0,TABS.findIndex(function(t){return t[0]===wahl.regel})):listeTab;
+  zeige("liste");listeRender();
+}
+function listeRender(){
+  var t=TABS[listeTab],top=topFuer(bestenliste(),t[0]),h;
+  $("tabName").textContent=t[1];
+  if(!top.length)h='<div class="leer">Noch keine Einträge – spiel eine Runde!</div>';
+  else{h='<table class="bl"><tr><th>#</th><th>Name</th><th>Punkte</th><th>Richtig</th><th>Modus</th>'+(t[0]==="alle"?'<th>Regel</th>':'')+'<th>Kategorie</th><th>Datum</th></tr>';
+    top.forEach(function(e,i){h+='<tr'+(e.id===neuId?' class="neu"':'')+'><td class="p">'+(i+1)+'</td><td>'+esc(e.name)+'</td><td>'+fmt(e.punkte)+'</td><td>'+e.richtig+'/'+e.von+'</td><td>'+({solo:"Solo",duell:"Duell",team:"Team"}[e.modus]||esc(e.modus))+'</td>'+(t[0]==="alle"?'<td>'+esc(label("regel",e.regel))+'</td>':'')+'<td>'+esc(label("kat",e.kat))+'</td><td>'+esc(e.datum)+'</td></tr>'});
+    h+='</table>'}
+  $("listeTab").innerHTML=h;
+  var li=$("liste"),tb=$("listeTab");tb.style.fontSize="";for(var i=0,f=1;i<10&&li.scrollHeight>li.clientHeight+2;i++){f-=.07;tb.style.fontSize=f+"em"}
+  document.querySelectorAll(".f").forEach(function(e){e.classList.remove("f")});$("listeZurueck").classList.add("f");
+}
+function tabWechsel(d){listeTab=(listeTab+d+TABS.length)%TABS.length;listeRender()}
+function listeZurueck(){if(listeZiel==="ende"){zeige("ende");fokus=0;endeMarkieren()}else{zeige("menu");baueMenu()}}
+$("tabL").onclick=function(){tabWechsel(-1)};$("tabR").onclick=function(){tabWechsel(1)};$("listeZurueck").onclick=listeZurueck;
+
+/* ---------- Steuerung (Fernbedienung, Tastatur, Gamepad über tv.js) ---------- */
+window.addEventListener("keydown",function(e){
+  var k=e.key;
+  if(e.target&&e.target.id==="nameIn"){
+    if(k==="Enter"){e.preventDefault();eintragen()}
+    else if(k==="ArrowDown"||k==="Escape"||k==="GoBack"){e.preventDefault();e.target.blur();fokus=1;endeMarkieren()}
+    return}
+  if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack"){
+    if(e.target&&e.target.id==="eingabe")return;
+    if(ansicht==="liste"){e.preventDefault();return listeZurueck()}
+    e.preventDefault();
+    if(ansicht==="menu"){location.href="../../index.html"}else{if(ansicht==="spiel"&&S&&S.regel==="marathon"){if(F&&F.fertig)S.i++;if(S.i<S.fragen.length)marathonSichern();else lsSet(MKEY,null)}clearInterval(tLauf);$("vorhang").classList.remove("an");vorhangWeiter=null;zeige("menu");baueMenu()}
+    return}
+  var ok=(k==="Enter"||k===" "||k==="Select");
+  if(!/^Arrow/.test(k)&&!ok&&!/^[1-4]$/.test(k))return;
+  e.preventDefault();
+  if($("vorhang").classList.contains("an")){if(ok&&vorhangWeiter)vorhangWeiter();return}
+  if(ansicht==="menu"){
+    var n=reihen.length;
+    if(k==="ArrowDown")menuFokus=Math.min(n,menuFokus+1);
+    else if(k==="ArrowUp")menuFokus=Math.max(0,menuFokus-1);
+    else if(menuFokus<n&&(k==="ArrowLeft"||k==="ArrowRight"))return aendere(reihen[menuFokus],k==="ArrowLeft"?-1:1);
+    else if(menuFokus===n&&(k==="ArrowLeft"||k==="ArrowRight"))knopfFokus=Math.max(0,Math.min(menuKnoepfe().length-1,knopfFokus+(k==="ArrowLeft"?-1:1)));
+    else if(ok){if(menuFokus===n)return menuKnoepfe()[knopfFokus].click();aendere(reihen[menuFokus],1);return}
+    return markiereMenu()}
+  if(ansicht==="liste"){if(k==="ArrowLeft")tabWechsel(-1);else if(k==="ArrowRight")tabWechsel(1);else if(ok)listeZurueck();return}
+  if(ansicht==="ende"){var el=endeEls();if(k==="ArrowLeft"||k==="ArrowUp")fokus=Math.max(0,fokus-1);else if(k==="ArrowRight"||k==="ArrowDown")fokus=Math.min(el.length-1,fokus+1);
+    else if(ok){var b=el[fokus];if(b.id==="nameIn")b.focus();else b.click();return}return endeMarkieren()}
+  // Spiel
+  if(F&&F.fertig){if(ok)$("weiterBtn").click();return}
+  var q=F.q,el=fokusElemente();
+  if(q.typ==="abcd"||q.typ==="ab"){
+    if(/^[1-4]$/.test(k)){var z=+k-1;if(z<el.length)abgeben(z);return}
+    var cols=2;
+    if(fokus<0){if(!ok){fokus=0;markiere()}return}
+    if(k==="ArrowRight"&&fokus%cols===0&&fokus+1<el.length)fokus++;
+    else if(k==="ArrowLeft"&&fokus%cols===1)fokus--;
+    else if(k==="ArrowDown"&&fokus+cols<el.length)fokus+=cols;
+    else if(k==="ArrowUp"&&fokus-cols>=0)fokus-=cols;
+    else if(ok)return abgeben(fokus);
+    return markiere()}
+  if(q.typ==="schaetzen"){
+    if(k==="ArrowLeft")schaetzSchritt(-1);else if(k==="ArrowRight")schaetzSchritt(1);
+    else if(k==="ArrowUp")schaetzSchrittweite(1);else if(k==="ArrowDown")schaetzSchrittweite(-1);
+    else if(ok)abgeben();return}
+  if(q.typ==="ordnen"){
+    var last=el.length-1;
+    if(eing.gepackt>=0){if(k==="ArrowUp")ordnenBewege(-1);else if(k==="ArrowDown")ordnenBewege(1);else if(ok){eing.gepackt=-1;ordnenZeigen()}return}
+    if(fokus<0){if(!ok){fokus=0;markiere()}return}
+    if(k==="ArrowDown")fokus=Math.min(last,fokus+1);else if(k==="ArrowUp")fokus=Math.max(0,fokus-1);
+    else if(ok){if(fokus===last)return abgeben();return ordnenOk(fokus)}
+    return markiere()}
+},true);
+
+/* ---------- Bildschirm füllen ohne Scrollen ---------- */
+function zuGross(el){return el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1}
+function schrumpfe(els,setze,von,bis,pruefe){ // gleiche Schriftgröße für alle, so groß wie möglich
+  for(var f=von;f>=bis;f-=.08){setze(f);if(!els.some(pruefe))return}setze(bis)}
+function passeAn(){
+  var sp=$("spiel"),fr=$("frage");sp.style.fontSize="";
+  // 1) Frage: so groß wie möglich, höchstens ein Drittel des Bildschirms, nie breiter als der Rand
+  schrumpfe([fr],function(f){fr.style.fontSize=f+"em"},2.6,1.2,function(e){return e.scrollWidth>e.clientWidth+1||e.offsetHeight>sp.clientHeight*.33});
+  // 2) Antworten/Ordnen: einheitlich so groß wie möglich innerhalb der Kästen
+  var bs=[].slice.call(document.querySelectorAll("#antworten .ant"));
+  if(bs.length){var ts=bs.map(function(b){return b.querySelector(".txt")}).filter(Boolean);
+    var box=$("antworten");
+    schrumpfe([box],function(f){ts.forEach(function(t){t.style.fontSize=f+"em"})},2.3,.8,function(){return box.scrollHeight>box.clientHeight+1||bs.some(zuGross)})}
+  // 3) Sicherheitsnetz: falls trotzdem etwas übersteht, alles verkleinern
+  var g=1;for(var i=0;i<10&&sp.scrollHeight>sp.clientHeight+2;i++){g-=.06;sp.style.fontSize=g+"em"}
+}
+function passeMenu(){var m=$("menu");var g=1.3;m.style.fontSize=g+"em";for(var i=0;i<16&&(m.scrollHeight>m.clientHeight+2||m.scrollWidth>m.clientWidth+2);i++){g-=.05;m.style.fontSize=g+"em"}}
+function passeEnde(){var m=$("ende");m.style.fontSize="";var g=1;for(var i=0;i<12&&m.scrollHeight>m.clientHeight+2;i++){g-=.06;m.style.fontSize=g+"em"}}
+new MutationObserver(function(){if(ansicht==="spiel")requestAnimationFrame(passeAn)}).observe($("antworten"),{childList:true,subtree:true});
+window.addEventListener("resize",function(){if(ansicht==="spiel")passeAn();if(ansicht==="menu")passeMenu();if(ansicht==="ende")passeEnde()});
+
+/* ---------- Sternenhimmel ---------- */
+(function(){var c=$("sterne"),x=c.getContext("2d"),st=[];function g(){c.width=innerWidth;c.height=innerHeight;st=[];for(var i=0;i<160;i++)st.push([Math.random()*c.width,Math.random()*c.height,Math.random()*1.6+.3,Math.random()*6])}g();addEventListener("resize",g);
+ (function m(t){if(document.body.dataset.theme==="weltraum"){x.clearRect(0,0,c.width,c.height);st.forEach(function(s){x.globalAlpha=.4+.6*Math.abs(Math.sin(t/900+s[3]));x.fillStyle="#fff";x.fillRect(s[0],s[1],s[2],s[2])})}requestAnimationFrame(m)})(0)})();
+
+baueMenu();
+window.QK={S:function(){return S},F:function(){return F}}; // für Tests
+})();
+</script>
+<script src="../../tv.js" data-nav="off"></script>
+</body>
+</html>

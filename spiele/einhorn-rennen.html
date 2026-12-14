@@ -113,6 +113,9 @@ input[type=number]{width:100%;font:700 20px var(--mono);padding:12px;background:
 details.how summary{cursor:pointer;font-weight:800;font-size:15px;min-height:44px;display:flex;align-items:center}
 .buy:focus-visible,.tab:focus-visible,#snd:focus-visible,summary:focus-visible{outline:3px dashed var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){ #big .t{text-shadow:none} }
+/* KI-Konsole: am Fernseher/PC den ganzen Bildschirm nutzen, Touch-Knöpfe nur auf Handys/Tablets */
+@media (min-aspect-ratio: 1/1){ #app{max-width:none;border-inline:0} }
+@media not all and (pointer: coarse){ #pad{display:none} }
 body.mpsplit #hud,body.mpsplit #route,body.mpsplit #snd,body.mpsplit #pad,body.mpsplit #toast{display:none!important}
 body.mpsplit #app{max-width:none}
 .qrbtn{appearance:none;align-self:center;width:210px;max-width:60%;background:#fff;border:3px solid #000;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:800 12px var(--body)}
@@ -228,7 +231,7 @@ if(/[?&]pad(=|&|$)/.test(location.search)){padApp();return;}
 // ---------- Grundwerte ----------
 const cv=document.getElementById('cv'); let ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,DPR=1,HZ=0,YS=0;
+let W=0,H=0,DPR=1,HZ=0,YS=0,WE=0;   // WE = Breite für Straße und Figuren (Seitenverhältnis wie im Original)
 const SEG=200, ROADW=2000, CAMH=1000, FOV=100, DRAW=150, LAPS=4, RUMBLE=4;
 const camDepth=1/Math.tan(FOV/2*Math.PI/180), playerZ=CAMH*camDepth;
 const MAXS=SEG*60;               // entspricht 250 km/h
@@ -243,7 +246,7 @@ function resize(){
   const r=cv.getBoundingClientRect();
   W=Math.max(200,Math.round(r.width*DPR)); H=Math.max(200,Math.round(r.height*DPR));
   cv.width=W; cv.height=H;
-  HZ=Math.round(H*0.42); YS=H-HZ;
+  HZ=Math.round(H*0.42); YS=H-HZ; WE=Math.min(W,Math.round(H*0.8));
 }
 window.addEventListener('resize',resize);
 
@@ -440,9 +443,9 @@ const input={l:false,r:false,b:false};
 function project(p,camX,camY,camZ){
   p.camera.x=-camX; p.camera.y=p.world.y-camY; p.camera.z=p.world.z-camZ;
   const s=p.screen; s.scale=camDepth/p.camera.z;
-  s.x=Math.round(W/2+s.scale*p.camera.x*W/2);
+  s.x=Math.round(W/2+s.scale*p.camera.x*WE/2);
   s.y=Math.round(HZ-s.scale*p.camera.y*YS);
-  s.w=Math.round(s.scale*ROADW*W/2);
+  s.w=Math.round(s.scale*ROADW*WE/2);
 }
 const gray=(v,f)=>{const g=Math.round(v+(255-v)*f);return `rgb(${g},${g},${g})`};
 function quad(c,x1,y1,x2,y2,x3,y3,x4,y4){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.lineTo(x4,y4);ctx.closePath();ctx.fill();}
@@ -666,7 +669,7 @@ function drawTruck(x,y,w,c){
   ctx.restore();
 }
 function drawSprite(sp,x,y,scale){
-  const u=scale*W/2;
+  const u=scale*WE/2;
   if(sp.t==='post'){const w=u*36,h=u*360;if(w<0.4)return;
     ctx.fillStyle='#fff';ctx.fillRect(x-w/2,y-h,w,h);ctx.fillStyle='#000';ctx.fillRect(x-w/2,y-h*0.92,w,h*0.14);
     ctx.lineWidth=Math.max(.5,w*0.15);ctx.strokeStyle='#000';ctx.strokeRect(x-w/2,y-h,w,h);return;}
@@ -755,12 +758,12 @@ function render(){
     if(clipNeeded){ctx.save();ctx.beginPath();ctx.rect(0,0,W,s.clip);ctx.clip();}
     if(s.tunnel) drawTunnel(s); else drawRails(s);
     const a=s.p1.screen;
-    for(const sp of s.sprites) drawSprite(sp,a.x+a.scale*sp.o*ROADW*W/2,a.y,a.scale);
-    if(s.pick&&!s.pick.got) drawPick(s.pick,a.x+a.scale*s.pick.o*ROADW*W/2,a.y,a.scale,s.index);
+    for(const sp of s.sprites) drawSprite(sp,a.x+a.scale*sp.o*ROADW*WE/2,a.y,a.scale);
+    if(s.pick&&!s.pick.got) drawPick(s.pick,a.x+a.scale*s.pick.o*ROADW*WE/2,a.y,a.scale,s.index);
     for(const c of s.cars){
       const p=(c.z%SEG)/SEG, sc=lerp(s.p1.screen.scale,s.p2.screen.scale,p);
-      const cx=lerp(s.p1.screen.x,s.p2.screen.x,p)+sc*c.oe*ROADW*W/2, cy=lerp(s.p1.screen.y,s.p2.screen.y,p);
-      const w=sc*(c.type==='truck'?900:640)*W/2;
+      const cx=lerp(s.p1.screen.x,s.p2.screen.x,p)+sc*c.oe*ROADW*WE/2, cy=lerp(s.p1.screen.y,s.p2.screen.y,p);
+      const w=sc*(c.type==='truck'?900:640)*WE/2;
       if(w<1.5||cx<-w||cx>W+w) continue;
       if(c.type==='truck') drawTruck(cx,cy,w,c);
       else if(c.type==='racer') drawRacer(cx,cy,w,{num:c.num,dark:c.shade>.5,plate:'UL-'+c.num});
@@ -782,7 +785,7 @@ function render(){
   const sp=speed/MAXS, bounce=Math.sin(performance.now()/45)*sp*1.2*DPR;
   const shake=state==='crash'?(Math.random()-.5)*W*0.03:(scrape>0?(Math.random()-.5)*W*0.012:0);
   const LK=lookFor();
-  drawRacer(W/2+shake,H-4*DPR+bounce,W*0.32,{num:LK.num,tilt:steer*0.06,roll:position/40,plate:LK.plate,cos:LK.cos,
+  drawRacer(W/2+shake,H-4*DPR+bounce,WE*0.32,{num:LK.num,tilt:steer*0.06,roll:position/40,plate:LK.plate,cos:LK.cos,
     flap:wallet.eq.wing==='pegasus'?Math.sin(performance.now()/1000*(3+sp*9))*0.5+0.5:0});
   drawTrail();
   drawBeams();
@@ -797,7 +800,7 @@ const LH_CYCLE=1.1;   // Sekunden pro Lichthupen-Stoß
 function drawMirror(){
   if(state!=='race'&&state!=='count') return;
   const rt=$('route'), my=Math.round((rt.offsetTop+rt.offsetHeight+10)*DPR);
-  const mw=Math.round(W*0.46), mh=Math.round(W*0.15), mx=Math.round(W/2-mw/2), r=mh*0.25;
+  const mw=Math.round(Math.min(W*0.3,H*0.3)), mh=Math.round(mw*0.3), mx=Math.round(W/2-mw/2), r=mh*0.25;
   ctx.save();
   roundRect(mx-4*DPR,my-4*DPR,mw+8*DPR,mh+8*DPR,r+4*DPR);ctx.fillStyle='#fff';ctx.fill();
   roundRect(mx,my,mw,mh,r);ctx.fillStyle='#000';ctx.fill();ctx.clip();
@@ -883,7 +886,7 @@ function playerFlash(){
 }
 function drawBeams(){
   if(flashT<=0||state!=='race') return;
-  const cw=W*0.32, cy=H-4*DPR, r=Math.max(3,cw*0.045);
+  const cw=WE*0.32, cy=H-4*DPR, r=Math.max(3,cw*0.045);
   ctx.save();
   for(const sd of [-1,1]){ const x=W/2+sd*cw*0.31, y=cy-cw*0.335;
     ctx.beginPath();ctx.arc(x,y,r*1.5,0,7);ctx.fillStyle='#000';ctx.fill();
@@ -1040,7 +1043,11 @@ function flash(t,s,ms,inv){
   b.innerHTML=`<div class="t" style="${fs}">${t}</div>${s?`<div class="s">${s}</div>`:''}`;
   clearTimeout(flashTimer); if(ms) flashTimer=setTimeout(()=>{b.innerHTML='';},ms);
 }
-function panel(html){const p=$('panel');p.innerHTML=html;p.hidden=!html;const f=p.querySelector('[data-focus]');if(f)f.focus();}
+function panel(html){const p=$('panel');p.innerHTML=html;p.hidden=!html;fitCard();const f=p.querySelector('[data-focus]');if(f)f.focus();}
+function fitCard(){const c=$('panel').querySelector('.card');if(!c)return;c.style.zoom=1;
+  const r=c.getBoundingClientRect(),room=$('panel').clientHeight-32;if(r.height>room){c.style.zoom=Math.max(.5,room/r.height).toFixed(3);}}
+window.addEventListener('resize',fitCard);
+document.addEventListener('toggle',fitCard,true);
 
 const TUNNEL_LEN={'Messeparkhaus':'Überbauung · ca. 140 m','Lärmschutztunnel Gruibingen':'ca. 550 m','Lämmerbuckeltunnel':'ca. 625 m'};
 
@@ -1230,7 +1237,7 @@ function showMenu(){
     <label for="pname">Dein Name für die Bestenliste</label>
     <input type="text" id="pname" maxlength="12" autocomplete="off" placeholder="NAME" value="${esc(getName())}">
     <button class="btn" id="st" data-focus>Start</button>
-    <div class="row"><button class="btn ghost" id="gd" type="button">👻 Geist-Duell (1 Gerät)</button><button class="btn ghost" id="sp" type="button">📺 Fernseher + 2 Handys</button></div>
+    <div class="row"><button class="btn ghost" id="gd" type="button">👻 Geist-Duell (1 Gerät)</button><button class="btn ghost" id="sp" type="button">📺 Fernseher + Handys</button></div>
     <div class="row"><button class="btn ghost" id="shop" type="button">Shop · ★ ${wallet.pts}</button><button class="btn ${wheelFree()?'':'ghost'}" id="wheel" type="button">${wheelFree()?'Glücksrad · heute frei':'Glücksrad · morgen wieder'}</button></div>
     <div class="row"><button class="btn ghost" id="am" type="button">Musik: ${AU.on.music?'AN':'AUS'}</button><button class="btn ghost" id="as" type="button">Effekte: ${AU.on.sfx?'AN':'AUS'}</button></div>
     <details class="how"><summary>So geht's</summary>
@@ -1309,7 +1316,7 @@ function putPick(i,ln,t){
   s.pick={o,t,got:false};
 }
 function drawPick(pk,x,y,scale,idx){
-  const u=scale*W/2, now=performance.now()/1000;
+  const u=scale*WE/2, now=performance.now()/1000;
   if(pk.t==='star'){const s=u*230;if(s<1.5)return;const yy=y-u*260-Math.sin(now*4+idx)*u*50;
     ctx.save();ctx.translate(x,yy);ctx.scale(Math.max(0.15,Math.abs(Math.cos(now*3+idx))),1);
     ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?s*0.45:s;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();
@@ -1343,7 +1350,7 @@ function stepFx(dt){
   trail=trail.filter(p=>p.age<p.life);
   if(state==='race'&&ty!=='keine'&&ty!=='streifen'&&speed>MAXS*0.1){
     trailAcc+=dt*(10+speed/MAXS*22);
-    const cw=W*0.32,cx=W/2,cy=H-4*DPR;
+    const cw=WE*0.32,cx=W/2,cy=H-4*DPR;
     while(trailAcc>1){trailAcc--;const sd=Math.random()<0.5?-1:1;
       trail.push({x:cx+sd*cw*(0.3+Math.random()*0.15),y:cy-cw*(0.12+Math.random()*0.12),vx:sd*cw*(0.25+Math.random()*0.6),vy:cw*(0.1+Math.random()*0.5),
         age:0,life:0.7+Math.random()*0.4,rot:Math.random()*6,vr:(Math.random()-.5)*4,sz:cw*(0.03+Math.random()*0.03)});}
@@ -1355,7 +1362,7 @@ function drawTrail(){
   const ty=wallet.eq.trail; if(ty==='keine') return;
   ctx.save();ctx.globalCompositeOperation='difference';ctx.fillStyle='#fff';ctx.strokeStyle='#fff';
   if(ty==='streifen'){
-    if(state==='race'&&speed>MAXS*0.1){const cw=W*0.32,cx=W/2,cy=H-4*DPR,t=performance.now()/1000;ctx.lineCap='round';
+    if(state==='race'&&speed>MAXS*0.1){const cw=WE*0.32,cx=W/2,cy=H-4*DPR,t=performance.now()/1000;ctx.lineCap='round';
       for(const sd of [-1,1]) for(const b of [0,2]){ctx.beginPath();const x0=cx+sd*cw*(0.3+b*0.05),y0=cy-cw*0.2;
         for(let i=0;i<=12;i++){const f=i/12,yy=y0+(H-y0+20)*f,xx=x0+sd*f*cw*0.8+Math.sin(t*8+f*6)*cw*0.04;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
         ctx.lineWidth=cw*0.04*(1+b*0.2);ctx.stroke();}}
@@ -1364,10 +1371,10 @@ function drawTrail(){
 }
 function drawPops(){
   if(state!=='race'&&state!=='count'&&state!=='crash') return;
-  const base=H-W*0.33;
+  const base=H-WE*0.33;
   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   for(const p of pops){const fs=Math.round((p.big?22:16)*DPR);ctx.font=`800 ${fs}px Archivo, sans-serif`;
-    const yy=base-p.age*70*DPR, xx=W/2+(p.big?0:W*0.17);
+    const yy=base-p.age*70*DPR, xx=W/2+(p.big?0:WE*0.17);
     ctx.lineWidth=5*DPR;ctx.strokeStyle='#fff';ctx.strokeText(p.txt,xx,yy);ctx.fillStyle='#000';ctx.fillText(p.txt,xx,yy);}
   ctx.restore();
 }
@@ -1814,7 +1821,7 @@ function drawOthers(s){
     if(Math.floor(o.z/SEG)%N!==s.index) continue;
     const p=(o.z%SEG)/SEG, sc=lerp(s.p1.screen.scale,s.p2.screen.scale,p);
     if(!(sc>0)) continue;
-    const cx=lerp(s.p1.screen.x,s.p2.screen.x,p)+sc*o.x*ROADW*W/2, cy=lerp(s.p1.screen.y,s.p2.screen.y,p), w=sc*640*W/2;
+    const cx=lerp(s.p1.screen.x,s.p2.screen.x,p)+sc*o.x*ROADW*WE/2, cy=lerp(s.p1.screen.y,s.p2.screen.y,p), w=sc*640*WE/2;
     if(w<1.5||cx<-w||cx>W+w) continue;
     ctx.save(); ctx.globalAlpha=o.alpha||1; drawRacer(cx,cy,w,{num:o.num,plate:o.plate,cos:o.cos}); ctx.restore();
     if(o.label&&w>14){
@@ -1908,7 +1915,7 @@ function ghostHud(){
 }
 
 // ---------- b) Split-Screen mit Handys ----------
-const MP={on:false,code:'',peer:null,conns:[null,null],names:['SPIELER 1','SPIELER 2'],level:0,P:[],phone:[{},{}],kb:[{},{}],wins:[0,0],err:'',t:0,stT:0};
+const MP={n:2,on:false,code:'',peer:null,conns:[null,null],names:['SPIELER 1','SPIELER 2'],level:0,P:[],phone:[{},{}],kb:[{},{}],wins:[0,0],err:'',t:0,stT:0};
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function padUrl(){return location.href.split(/[?#]/)[0]+'?pad&code='+MP.code;}
 async function mpNet(){
@@ -1969,19 +1976,21 @@ function splitRefresh(first){
   const how=i=>MP.conns[i]&&MP.conns[i].open?'📱 Handy verbunden':(i===0?'Fernbedienung, Pfeiltasten oder Controller 1':'Tasten A · D · S · W oder Controller 2');
   let qr='';
   if(ready&&typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(padUrl());q.make();qr=q.createSvgTag({cellSize:5,margin:2,scalable:true});}catch(e){}}
-  panel(`<div class="card wide"><div class="eyebrow">Mehrspieler · Fernseher + 2 Handys</div><h1>Split-Screen</h1>
-    <p>Oben fährt Spieler 1, unten Spieler 2. Die Handys sind das Lenkrad: QR-Code scannen <b>oder</b> im Handy-Browser die kurze Adresse öffnen und den Code eingeben.</p>
+  panel(`<div class="card wide"><div class="eyebrow">Mehrspieler · Fernseher + Handys</div><h1>Fernseher-Rennen</h1>
+    <p>Bei 2 Spielern fährt links Spieler 1, rechts Spieler 2. Die Handys sind das Lenkrad: QR-Code scannen <b>oder</b> im Handy-Browser die kurze Adresse öffnen und den Code eingeben.</p>
     <div class="wallet"><span>Adresse</span><b style="font-size:17px">${esc(SHORT)}</b></div>
     <div class="wallet"><span>Code</span><b>${ready?MP.code:'verbinde …'}</b></div>
     ${qr?`<button type="button" id="mqr" class="qrbtn" aria-label="QR-Code vergrößern">${qr}<span>QR-Code antippen = groß</span></button>`:''}
     ${MP.err?`<p><b>${esc(MP.err)}</b> Ohne Handys geht es trotzdem: Spieler 1 mit Pfeiltasten, Spieler 2 mit A, D, S, W.</p>`:''}
     <div class="stat"><span>${esc(MP.names[0])}</span><b style="font-size:14px">${how(0)}</b></div>
     <div class="stat"><span>${esc(MP.names[1])}</span><b style="font-size:14px">${how(1)}</b></div>
+    <label>Wie viele fahren?</label><div class="tabs"><button class="tab${MP.n===1?' on':''}" type="button" id="mn1" data-n="1">1 Spieler</button><button class="tab${MP.n===2?' on':''}" type="button" id="mn2" data-n="2">2 Spieler</button></div>
     <label>Strecke</label>${lvTabs(MP.level)}
     <div class="stat"><span>Siege</span><b>${esc(MP.names[0])} ${MP.wins[0]} : ${MP.wins[1]} ${esc(MP.names[1])}</b></div>
     <button class="btn" id="mgo" data-focus>Rennen starten</button>
     <button class="btn ghost" id="mback" type="button">Zurück zum Hauptmenü</button></div>`);
   $('panel').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{MP.level=+b.dataset.lv;splitRefresh();const t=$('lvt'+MP.level);if(t)t.focus();});
+  $('panel').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{MP.n=+b.dataset.n;splitRefresh();const t=$('mn'+MP.n);if(t)t.focus();});
   $('mgo').onclick=mpStart; $('mback').onclick=showMenu;
   if($('mqr')) $('mqr').onclick=()=>qrGross(true);
   if(MP.qrBig&&!document.getElementById('qrgross')) qrGross(true);
@@ -1993,7 +2002,7 @@ function mpStart(){
   level=MP.level; attempt=0; runSeed=Math.floor(Math.random()*1e6); runPts=0; gamePts=0; breakCombo();
   buildTrack(level); setRoute(); resetRun();
   const st=position;
-  MP.P=[0,1].map(i=>({i,position:st,speed:0,playerX:i?0.45:-0.45,steer:0,scrape:0,lap:1,crashT:0,done:false,time:0,pts:0,flashT:0,place:0,
+  MP.P=(MP.n===1?[0]:[0,1]).map(i=>({i,position:st,speed:0,playerX:i?0.45:-0.45,steer:0,scrape:0,lap:1,crashT:0,done:false,time:0,pts:0,flashT:0,place:0,
     name:MP.names[i],cos:i?P2COS:Object.assign({},wallet.eq),num:i?22:curNum(),plate:i?'S-EH 22':curPlate()}));
   MP.kb=[{},{}]; MP.t=0; lap=1;
   document.body.classList.add('mpsplit'); resize();
@@ -2060,35 +2069,43 @@ function mpUpdate(dt){
   }
   if(MP.P.every(P=>P.done)) mpFinish();
 }
-function mpPlace(P){const O=MP.P[1-P.i];if(P.done)return P.place;if(O.done)return 2;return O.position>P.position?2:1;}
+function mpPlace(P){const O=MP.P[1-P.i];if(!O)return 1;if(P.done)return P.place;if(O.done)return 2;return O.position>P.position?2:1;}
 function mpHud(P){
-  const fs=Math.round(Math.max(12*DPR,H*0.05)); ctx.font=`800 ${fs}px Archivo, sans-serif`; ctx.textBaseline='middle'; ctx.textAlign='left';
+  const fs=Math.round(Math.max(10*DPR,Math.min(H*0.04,W*0.033))); ctx.font=`800 ${fs}px Archivo, sans-serif`; ctx.textBaseline='middle'; ctx.textAlign='left';
   const txt=`${P.name} · Runde ${Math.min(P.lap,LAPS)}/${LAPS} · ${Math.round(P.speed*KMH)} km/h · ★ ${P.pts} · Platz ${mpPlace(P)}`;
   const w=ctx.measureText(txt).width+fs; ctx.fillStyle='#000'; ctx.fillRect(6*DPR,6*DPR,w,fs*1.6);
   ctx.fillStyle='#fff'; ctx.fillText(txt,6*DPR+fs/2,6*DPR+fs*0.8);
-  const big=P.done?`ZIEL · PLATZ ${P.place}`:P.crashT>0?'KRACH!':'';
-  if(big){const bf=Math.round(H*0.14);ctx.font=`${bf}px "Rubik Mono One", sans-serif`;ctx.textAlign='center';
+  const big=P.done?(MP.P.length>1?`ZIEL · PLATZ ${P.place}`:'ZIEL!'):P.crashT>0?'KRACH!':'';
+  if(big){const bf=Math.round(Math.min(H*0.1,W*0.1));ctx.font=`${bf}px "Rubik Mono One", sans-serif`;ctx.textAlign='center';
     ctx.lineWidth=bf*0.12;ctx.strokeStyle='#fff';ctx.strokeText(big,W/2,H*0.4);ctx.fillStyle='#000';ctx.fillText(big,W/2,H*0.4);}
 }
 function mpRender(){
-  const fH=H,fHZ=HZ,fYS=YS,half=Math.floor(H/2),sv=[position,speed,playerX,steer,scrape];
-  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
-  for(let i=0;i<2;i++){
-    const P=MP.P[i],O=MP.P[1-i]; if(!P) continue;
+  // Jede Sicht bekommt das Seitenverhältnis des Originalspiels (hochkant-ähnlich), nebeneinander
+  const fW=W, n=MP.P.length, sv=[position,speed,playerX,steer,scrape];
+  const cw=n===2?Math.floor(fW/2):fW, x0=0;
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,fW,H);
+  for(let i=0;i<n;i++){
+    const P=MP.P[i], O=MP.P[1-i];
     position=P.position; speed=P.speed; playerX=P.playerX; steer=P.steer; scrape=P.crashT>0?0.3:Math.max(0,P.scrape);
-    H=half-(i?0:Math.round(2*DPR)); HZ=Math.round(H*0.42); YS=H-HZ; MPV=P;
-    OTHERS=[{z:O.position+playerZ,x:O.playerX,num:O.num,plate:O.plate,cos:O.cos,label:O.name}];
-    ctx.save(); ctx.translate(0,i*half); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+    W=cw-(n===2&&i===0?Math.round(2*DPR):0); WE=Math.min(W,Math.round(H*0.8)); MPV=P;
+    OTHERS=O?[{z:O.position+playerZ,x:O.playerX,num:O.num,plate:O.plate,cos:O.cos,label:O.name}]:[];
+    ctx.save(); ctx.translate(x0+i*cw,0); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
     render();
     if(P.crashT>0){ctx.fillStyle=`rgba(255,255,255,${Math.min(.6,P.crashT*.4)})`;ctx.fillRect(0,0,W,H);}
     mpHud(P); ctx.restore();
   }
-  H=fH; HZ=fHZ; YS=fYS; MPV=null; OTHERS=[];
+  W=fW; WE=Math.min(W,Math.round(H*0.8)); MPV=null; OTHERS=[];
   [position,speed,playerX,steer,scrape]=sv;
-  ctx.fillStyle='#000'; ctx.fillRect(0,half-Math.round(2*DPR),W,Math.round(4*DPR));
+  if(n===2){ctx.fillStyle='#000';ctx.fillRect(cw-Math.round(2*DPR),0,Math.round(4*DPR),H);}
 }
 function mpFinish(){
   state='mpdone'; MUS.play('menu');
+  if(MP.P.length===1){const a=MP.P[0];mpSend(0,{t:'st',txt:'Im Ziel! '+fmt(a.time)});
+    panel(`<div class="card"><div class="eyebrow">Fernseher-Rennen · Ergebnis</div><h1>${esc(a.name)} im Ziel!</h1>
+      <div class="stat"><span>Zeit</span><b>${fmt(a.time)}</b></div><div class="stat"><span>Punkte</span><b>★ ${a.pts}</b></div>
+      <div class="row"><button class="btn" id="mre" data-focus>Nochmal</button><button class="btn ghost" id="mlv" type="button">Andere Strecke</button></div>
+      <button class="btn ghost" id="mq" type="button">Zum Hauptmenü</button></div>`);
+    $('mre').onclick=mpStart; $('mlv').onclick=splitMenu; $('mq').onclick=showMenu; return;}
   const [a,b]=MP.P, w=a.place===1?0:1; MP.wins[w]++;
   [0,1].forEach(i=>mpSend(i,{t:'st',txt:i===w?'Gewonnen! 🏆':'Platz 2 – Revanche?'}));
   panel(`<div class="card"><div class="eyebrow">Split-Screen · Ergebnis</div><h1>${esc(MP.P[w].name)} gewinnt!</h1>

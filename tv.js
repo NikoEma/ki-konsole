@@ -47,8 +47,7 @@
     var sc = scopeEl();
     if (!sc || !sichtbar(sc)) return [];
     var l = Array.prototype.filter.call(sc.querySelectorAll(SEL), sichtbar);
-    var v = document.getElementById("tvVollbild");
-    if (l.length && v && l.indexOf(v) < 0 && sichtbar(v)) l.push(v);   // Vollbild-Knopf immer erreichbar
+    if (l.length) Array.prototype.forEach.call(document.querySelectorAll(".tv-leiste-btn"), function (v) { if (l.indexOf(v) < 0 && sichtbar(v)) l.push(v); });   // Leiste immer erreichbar
     return l;
   }
   function navAktiv() { return navOn && kandidaten().length > 0; }
@@ -161,19 +160,29 @@
   }
   window.KIVollbild = function () { var an = !istVoll(); merke(an); vollbild(an); };
   var inApp = /\bwv\b/.test(navigator.userAgent);   // in der Fire-TV-App ist sowieso alles Vollbild
-  var fsPos = ds.fs || "tr";
-  if (fsPos !== "off" && !inApp && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
-    var fb = document.createElement("button");
-    fb.type = "button"; fb.id = "tvVollbild"; fb.title = "Vollbild an/aus (Taste F)";
-    fb.style.cssText = "position:fixed;z-index:9999;padding:6px 12px;font:700 15px system-ui,sans-serif;background:#000;color:#fff;" +
-      "border:2px solid #fff;border-radius:8px;opacity:.8;cursor:pointer;" +
-      (fsPos.charAt(0) === "t" ? "top:8px;" : "bottom:8px;") + (fsPos.charAt(1) === "l" ? "left:8px;" : "right:8px;");
-    var zeigen = function () { fb.textContent = istVoll() ? "✕ Vollbild" : "⛶ Vollbild"; };
-    zeigen();
-    fb.onclick = function () { var an = !istVoll(); merke(an); vollbild(an); };
-    document.addEventListener("fullscreenchange", zeigen);
-    document.addEventListener("webkitfullscreenchange", zeigen);
-    document.body.appendChild(fb);
+  // ---------- kleine Leiste unten rechts: Spielhalle + Vollbild ----------
+  var mitVoll = ds.fs !== "off" && !inApp && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  var mitHome = ds.home !== "off";
+  if (mitVoll || mitHome) {
+    var leiste = document.createElement("div");
+    leiste.id = "tvLeiste";
+    leiste.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;gap:6px;opacity:.85";
+    var knopf = function (txt, titel, fn) {
+      var k = document.createElement("button");
+      k.type = "button"; k.className = "tv-leiste-btn"; k.textContent = txt; k.title = titel; k.onclick = fn;
+      k.style.cssText = "padding:5px 10px;font:700 13px system-ui,sans-serif;background:#000;color:#fff;border:2px solid #fff;border-radius:8px;cursor:pointer";
+      leiste.appendChild(k); return k;
+    };
+    if (mitHome) knopf("⌂ Spielhalle", "Zurück zur Spielhalle", function () { location.href = library; });
+    if (mitVoll) {
+      var fb = knopf("⛶ Vollbild", "Vollbild an/aus (Taste F)", function () { window.KIVollbild(); });
+      fb.id = "tvVollbild";
+      var zeigen = function () { fb.textContent = istVoll() ? "✕ Vollbild" : "⛶ Vollbild"; };
+      document.addEventListener("fullscreenchange", zeigen);
+      document.addEventListener("webkitfullscreenchange", zeigen);
+      zeigen();
+    }
+    document.body.appendChild(leiste);
   }
   window.addEventListener("keydown", function (e) {
     var tag = (e.target && e.target.tagName) || "";

@@ -2,9 +2,8 @@
    Alles, was einmal geladen wurde, wird gespeichert und funktioniert danach ohne Internet.
    Bei Internet wird im Hintergrund die neueste Version geholt.
    Nach groesseren Aenderungen VERSION hochzaehlen (v2, v3 ...). */
-var VERSION = "ki-konsole-v2";
-var START = ["./", "index.html", "test.html", "konsole.js", "spiele.js", "manifest.json",
-             "spiele/beispiel-quiz/index.html"];
+var VERSION = "ki-konsole-v8";
+var START = ["./", "index.html", "test.html", "konsole.js", "spiele.js", "manifest.json"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(START); }));

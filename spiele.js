@@ -17,7 +17,7 @@ window.SPIELE = [
   {
     titel: "Würfelspiel",
     icon: "🎲",
-    ordner: "wuerfelspiel",
+    url: "https://wuerfelspiel.onrender.com/",
     fach: "Spiel",
     beschreibung: "Strategisches Würfel-Duell, allein oder zu zweit",
     farbe: "#8a5cd6"
@@ -25,18 +25,26 @@ window.SPIELE = [
   {
     titel: "Atoll-Abenteuer",
     icon: "🏝️",
-    url: "spiele/malediven.html",
+    url: "spiele/malediven.html?tv",
     fach: "Sprache",
     beschreibung: "Dhivehi für den Malediven-Urlaub",
     farbe: "#0e8a92"
   },
   {
-    titel: "Beispiel-Quiz",
-    icon: "📝",
-    ordner: "beispiel-quiz",
-    fach: "Deutsch",
-    beschreibung: "Operatoren-Quiz zum Ausprobieren",
-    farbe: "#2f6fde"
+    titel: "Zweisam",
+    icon: "💞",
+    url: "https://zweisam.onrender.com/tv",
+    fach: "Kennenlernen",
+    beschreibung: "Kennenlernspiel – Fernseher zeigt die Karten, ihr spielt am Handy",
+    farbe: "#e0527a"
+  },
+  {
+    titel: "Quizkalibur",
+    icon: "⚔️",
+    url: "spiele/quizkalibur/index.html",
+    fach: "Quiz",
+    beschreibung: "Wissensquiz: Solo, 1 gegen 1 oder gemeinsam gegen den Drachen",
+    farbe: "#c9a227"
   }
   // ,{
   //   titel: "Mein neues Spiel",
